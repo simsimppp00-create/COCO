@@ -45,11 +45,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
-    _CocoSectionView(
-      title: 'الرئيسية',
-      subtitle: 'خلاصة COCO القصيرة بتصميم داكن زمردي',
-      icon: Icons.home_rounded,
-    ),
+    _CocoHomeFeedTab(),
     _CocoSectionView(
       title: 'الأصدقاء',
       subtitle: 'متابعة الأصدقاء والتفاعلات',
@@ -129,6 +125,173 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CocoHomeFeedTab extends StatefulWidget {
+  const _CocoHomeFeedTab();
+
+  @override
+  State<_CocoHomeFeedTab> createState() => _CocoHomeFeedTabState();
+}
+
+class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
+  int selectedFilter = 0;
+  final List<bool> likedPosts = [false, false, false];
+  String feedNotice = '';
+
+  final List> posts = const [
+    {
+      'user': '@coco_creator',
+      'title': 'لقطة قصيرة أولى في COCO',
+      'tag': '#COCO #قصير',
+    },
+    {
+      'user': '@emerald_studio',
+      'title': 'تجربة مونتاج سريع بواجهة داكنة',
+      'tag': '#إبداع #محتوى',
+    },
+    {
+      'user': '@daily_clips',
+      'title': 'مقتطف يومي بدون بث مباشر',
+      'tag': '#يومي #فيديو',
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'COCO',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: CocoMainApp.emerald,
+              ),
+            ),
+            Row(
+              children: [
+                ChoiceChip(
+                  label: const Text('لك'),
+                  selected: selectedFilter == 0,
+                  onSelected: (v) {
+                    if (v) setState(() => selectedFilter = 0);
+                  },
+                ),
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: const Text('متابَعون'),
+                  selected: selectedFilter == 1,
+                  onSelected: (v) {
+                    if (v) setState(() => selectedFilter = 1);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (feedNotice.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            feedNotice,
+            style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 13),
+          ),
+        ],
+        const SizedBox(height: 14),
+        for (int i = 0; i < posts.length; i++) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: const Color(0x2610B981),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: CocoMainApp.emerald.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  posts[i]['user']!,
+                  style: const TextStyle(
+                    color: CocoMainApp.emerald,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 150,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A1F18),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.play_circle_fill_rounded,
+                      size: 54,
+                      color: CocoMainApp.emerald,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  posts[i]['title']!,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  posts[i]['tag']!,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          likedPosts[i] = !likedPosts[i];
+                        });
+                      },
+                      icon: Icon(
+                        likedPosts[i]
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: likedPosts[i]
+                            ? CocoMainApp.emerald
+                            : Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          feedNotice =
+                              'تمت مشاركة منشور ${posts[i]['user']}';
+                        });
+                      },
+                      icon: const Icon(
+                        Icons.share_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
