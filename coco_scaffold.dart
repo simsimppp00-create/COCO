@@ -51,11 +51,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
       subtitle: 'متابعة الأصدقاء والتفاعلات',
       icon: Icons.people_alt_rounded,
     ),
-    _CocoSectionView(
-      title: 'استوديو النشر',
-      subtitle: 'إضافة محتوى جديد بدون بث مباشر',
-      icon: Icons.add_box_rounded,
-    ),
+    _CocoCreatePostTab(),
     _CocoSectionView(
       title: 'النشاط',
       subtitle: 'الإشعارات والتنبيهات الأخيرة',
@@ -125,6 +121,176 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CocoCreatePostTab extends StatefulWidget {
+  const _CocoCreatePostTab();
+
+  @override
+  State<_CocoCreatePostTab> createState() => _CocoCreatePostTabState();
+}
+
+class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
+  bool isVideoMode = true;
+  String postStatus = '';
+  final TextEditingController captionController = TextEditingController();
+  final TextEditingController tagsController = TextEditingController();
+
+  @override
+  void dispose() {
+    captionController.dispose();
+    tagsController.dispose();
+    super.dispose();
+  }
+
+  void _publishDraft() {
+    final caption = captionController.text.trim();
+    if (caption.isEmpty) {
+      setState(() {
+        postStatus = 'اكتب وصفاً مختصراً للمنشور قبل النشر';
+      });
+      return;
+    }
+    final mediaType = isVideoMode ? 'فيديو قصير' : 'صورة';
+    setState(() {
+      postStatus = 'تم تجهيز مسودة ($mediaType): "$caption"';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'استوديو النشر',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: CocoMainApp.emerald,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'إنشاء منشور جديد في COCO بدون بث مباشر',
+          style: TextStyle(color: Colors.white70),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0x2610B981),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: CocoMainApp.emerald.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Text('فيديو قصير'),
+                      selected: isVideoMode,
+                      onSelected: (v) {
+                        if (v) setState(() => isVideoMode = true);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: const Text('صورة'),
+                      selected: !isVideoMode,
+                      onSelected: (v) {
+                        if (v) setState(() => isVideoMode = false);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                height: 140,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A1F18),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: CocoMainApp.emerald.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isVideoMode
+                          ? Icons.videocam_rounded
+                          : Icons.image_rounded,
+                      size: 42,
+                      color: CocoMainApp.emerald,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isVideoMode
+                          ? 'اختيار مقطع فيديو قصير (معاينة محلية)'
+                          : 'اختيار صورة للنشر (معاينة محلية)',
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: captionController,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'وصف المنشور',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: tagsController,
+                decoration: const InputDecoration(
+                  labelText: 'الوسوم (مثال: #COCO #قصير)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _publishDraft,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: CocoMainApp.emerald,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'نشر الآن',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (postStatus.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  postStatus,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF6EE7B7),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
