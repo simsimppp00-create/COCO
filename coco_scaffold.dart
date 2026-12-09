@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'main.dart';
 
 void main() {
   runApp(const CocoMainApp());
@@ -57,11 +58,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
       subtitle: 'الإشعارات والتنبيهات الأخيرة',
       icon: Icons.notifications_rounded,
     ),
-    _CocoSectionView(
-      title: 'الملف الشخصي',
-      subtitle: 'بيانات الحساب والمنشورات المحفوظة',
-      icon: Icons.person_rounded,
-    ),
+    _CocoProfileTab(),
   ];
 
   @override
@@ -121,6 +118,138 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CocoProfileTab extends StatelessWidget {
+  const _CocoProfileTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'حسابي',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: CocoMainApp.emerald,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0x2610B981),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: CocoMainApp.emerald.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Column(
+            children: [
+              const CircleAvatar(
+                radius: 34,
+                backgroundColor: Color(0xFF0A261D),
+                child: Icon(
+                  Icons.person_rounded,
+                  size: 38,
+                  color: CocoMainApp.emerald,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                '@coco_user',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: CocoMainApp.emerald,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'حساب محلي جاهز في COCO',
+                style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _ProfileStatItem(label: 'المنشورات', value: '3'),
+                  _ProfileStatItem(label: 'المتابِعون', value: '120'),
+                  _ProfileStatItem(label: 'المتابَعون', value: '45'),
+                ],
+              ),
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (_) => const CocoAuthScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.logout_rounded, color: CocoMainApp.emerald),
+                label: const Text(
+                  'تسجيل الخروج',
+                  style: TextStyle(color: CocoMainApp.emerald),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: const Color(0x2610B981),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: CocoMainApp.emerald.withValues(alpha: 0.35),
+            ),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.bookmark_rounded, color: CocoMainApp.emerald),
+              SizedBox(width: 10),
+              Text(
+                'المنشورات المحفوظة (معاينة محلية)',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileStatItem extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ProfileStatItem({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: CocoMainApp.emerald,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
+      ],
     );
   }
 }
