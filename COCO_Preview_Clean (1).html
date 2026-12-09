@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COCO — معاينة تفاعلية</title>
+  <style>
+    :root {
+      --bg-base: #040907;
+      --bg-surface: #08130e;
+      --bg-card: rgba(12, 26, 20, 0.78);
+      --bg-glass: rgba(16, 185, 129, 0.11);
+      --bg-glass-strong: rgba(16, 185, 129, 0.2);
+      --border-glass: rgba(52, 211, 153, 0.24);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --emerald: #10B981;
+      --emerald-bright: #34D399;
+      --emerald-deep: #059669;
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --text-primary: #F3FBF7;
+      --text-secondary: #A7C4B6;
+      --text-muted: #6C8C7D;
+      --danger: #F87171;
+      --warning: #FBBF24;
+      --nav-height: 66px;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.18), transparent 45%),
+                  radial-gradient(circle at 85% 82%, rgba(5, 150, 105, 0.16), transparent 48%),
+                  var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .desktop-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      position: relative;
+    }
+
+    .phone-frame {
+      display: flex;
+      opacity: 1;
+      flex-direction: column;
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      max-height: 860px;
+      background: linear-gradient(175deg, #07130d 0%, #040907 52%, #06100b 100%);
+      border-radius: 36px;
+      border: 1.5px solid rgba(52, 211, 153, 0.28);
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+        0 0 42px rgba(16, 185, 129, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (max-width: 520px) {
+      .desktop-stage {
+        padding: 0;
+      }
+      .phone-frame {
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+
+    /* Top Status & Account Pill Bar */
+    .top-chrome {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      padding: 10px 14px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(4, 9, 7, 0.78), rgba(4, 9, 7, 0));
+    }
+
+    .top-chrome > * {
+      pointer-events: auto;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(8, 22, 16, 0.74);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+      color: var(--emerald-bright);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .account-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.16);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .account-pill:active {
+      transform: scale(0.96);
+    }
+
+    .account-pill.logged-in {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: var(--emerald-bright);
+      color: #D1FAE5;
+    }
+
+    /* Main Viewport */
+    .viewport {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .view {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .view::-webkit-scrollbar {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* ==================== HOME FEED VIEW ==================== */
+    #view-home {
+      overflow: hidden;
+      background: #040907;
+    }
+
+    .feed-tabs {
+      position: absolute;
+      top: 52px;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 6px 48px;
+      pointer-events: none;
+    }
+
+    .feed-tabs > * {
+      pointer-events: auto;
+    }
+
+    .feed-tab-btn {
+      background: transparent;
+      border: none;
+      color: rgba(243, 251, 247, 0.65);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px 7px;
+      position: relative;
+      transition: color 0.2s ease;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .feed-tab-btn.active {
+      color: #FFFFFF;
+    }
+
+    .feed-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 15%;
+      right: 15%;
+      height: 2.5px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-bright);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .search-trigger-btn {
+      position: absolute;
+      top: 52px;
+      left: 14px;
+      z-index: 26;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border-glass);
+      background: rgba(8, 22, 16, 0.65);
+      backdrop-filter: blur(12px);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .feed-stream {
+      width: 100%;
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+
+    .feed-stream::-webkit-scrollbar {
+      display: none;
+    }
+
+    .feed-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      overflow: hidden;
+      background: #040907;
+    }
+
+    .media-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .carousel-slide {
+      min-width: 100%;
+      height: 100%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .carousel-slide canvas,
+    .carousel-slide img,
+    .carousel-slide video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .carousel-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 12;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(6, 18, 13, 0.65);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .carousel-nav.prev {
+      right: 10px;
+    }
+
+    .carousel-nav.next {
+      left: 72px;
+    }
+
+    .carousel-dots {
+      position: absolute;
+      bottom: calc(var(--nav-height) + 122px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 14;
+      display: flex;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(4, 10, 7, 0.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .carousel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      transition: all 0.2s ease;
+    }
+
+    .carousel-dot.active {
+      width: 16px;
+      border-radius: var(--radius-pill);
+      background: var(--emerald-bright);
+    }
+
+    .play-status-pill {
+      position: absolute;
+      top: 98px;
+      right: 14px;
+      z-index: 14;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(6, 18, 13, 0.66);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      color: var(--emerald-bright);
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .heart-burst {
+      position: absolute;
+      z-index: 22;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0.3);
+      opacity: 0;
+      color: var(--emerald-bright);
+      filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.85));
+      transition: transform 0.42s cubic-bezier(0.17, 0.89, 0.32, 1.35), opacity 0.42s ease;
+    }
+
+    .heart-burst.pop {
+      transform: translate(-50%, -50%) scale(1.22);
+      opacity: 1;
+    }
+
+    .feed-gradient {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to top,
+        rgba(3, 8, 6, 0.92) 0%,
+        rgba(3, 8, 6, 0.42) 32%,
+        rgba(3, 8, 6, 0.08) 62%,
+        rgba(3, 8, 6, 0.48) 100%
+      );
+      z-index: 10;
+    }
+
+    /* Right Action Rail */
+    .action-rail {
+      position: absolute;
+      left: 12px;
+      bottom: calc(var(--nav-height) + 18px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .rail-avatar-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      margin-bottom: 4px;
+    }
+
+    .rail-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--emerald-bright);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+      background: var(--bg-surface);
+      cursor: pointer;
+    }
+
+    .rail-follow-badge {
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--emerald);
+      color: #03110b;
+      border: 2px solid #040907;
+      font-size: 13px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .rail-follow-badge.followed {
+      background: var(--emerald-bright);
+    }
+
+    .rail-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+    }
+
+    .rail-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(9, 24, 17, 0.68);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(52, 211, 153, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .rail-btn:active .rail-icon-box {
+      transform: scale(0.9);
+    }
+
+    .rail-btn.active .rail-icon-box {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+    }
+
+    .rail-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Bottom-Left Caption Overlay */
+    .feed-meta {
+      position: absolute;
+      right: 14px;
+      left: 68px;
+      bottom: calc(var(--nav-height) + 18px);
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      text-align: right;
+    }
+
+    .creator-handle-btn {
+      align-self: flex-start;
+      background: rgba(16, 185, 129, 0.16);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      color: var(--emerald-bright);
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .feed-caption {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+    }
+
+    .feed-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .feed-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+    }
+
+    .feed-sound-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: rgba(7, 19, 13, 0.65);
+      backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-subtle);
+      align-self: flex-start;
+      max-width: 100%;
+    }
+
+    /* ==================== FRIENDS & ACTIVITY VIEWS ==================== */
+    .section-page {
+      padding: 62px 16px calc(var(--nav-height) + 24px);
+      min-height: 100%;
+    }
+
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .friend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .friend-info {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .avatar-sm {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1.5px solid var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .friend-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .friend-handle {
+      font-size: 12px;
+      color: var(--emerald-bright);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .friend-bio {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--emerald), var(--emerald-deep));
+      color: #03120B;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-emerald:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-sm);
+      padding: 8px 13px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-ghost.active-follow {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .activity-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 5px;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 8px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .activity-text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-primary);
+    }
+
+    .activity-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ==================== CREATE / STUDIO COMPOSER VIEW ==================== */
+    #view-create {
+      padding: 0;
+      background: #040907;
+      overflow: hidden;
+    }
+
+    .studio-camera-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 58px 14px calc(var(--nav-height) + 14px);
+    }
+
+    .studio-bg-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    .studio-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(3, 9, 6, 0.72) 0%,
+        rgba(3, 9, 6, 0.14) 35%,
+        rgba(3, 9, 6, 0.22) 65%,
+        rgba(3, 9, 6, 0.9) 100%
+      );
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .studio-top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .studio-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(7, 20, 14, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .sound-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      background: rgba(9, 25, 18, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      max-width: 230px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .studio-side-tools {
+      position: relative;
+      z-index: 10;
+      align-self: flex-start;
+      margin-top: auto;
+      margin-bottom: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .side-tool-btn {
+      background: rgba(8, 22, 16, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(52, 211, 153, 0.24);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 7px 9px;
+      min-width: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .side-tool-btn.active-tool {
+      border-color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.24);
+      color: var(--emerald-bright);
+    }
+
+    .studio-bottom-dock {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .capture-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 2px 8px;
+    }
+
+    .upload-tile-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: rgba(10, 26, 19, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(52, 211, 153, 0.4);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .shutter-outer {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid rgba(52, 211, 153, 0.65);
+      padding: 5px;
+      background: rgba(16, 185, 129, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .shutter-outer:active {
+      transform: scale(0.93);
+    }
+
+    .shutter-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--emerald-bright), var(--emerald));
+      box-shadow: 0 0 22px var(--emerald-glow);
+    }
+
+    .next-step-pill {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.22);
+      border: 1px solid var(--emerald-bright);
+      color: var(--emerald-bright);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mode-switcher {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .mode-pill {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: rgba(16, 185, 129, 0.22);
+      color: var(--emerald-bright);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .studio-details-step {
+      display: none;
+      position: relative;
+      z-index: 12;
+      background: rgba(7, 18, 13, 0.95);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .studio-details-step.open {
+      display: block;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(4, 11, 8, 0.85);
+      border: 1px solid rgba(52, 211, 153, 0.26);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    /* ==================== PROFILE VIEW ==================== */
+    .profile-header-card {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.16), rgba(8, 20, 15, 0.86));
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      margin-bottom: 14px;
+    }
+
+    .profile-top-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .profile-avatar-lg {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2.5px solid var(--emerald-bright);
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
+    }
+
+    .profile-display-name {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .profile-username-badge {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--emerald-bright);
+      direction: ltr;
+    }
+
+    .profile-bio {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: rgba(5, 14, 10, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 6px;
+    }
+
+    .stat-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .profile-actions-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .profile-subtabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .profile-subtab {
+      flex: 1;
+      padding: 9px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .profile-subtab.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+    }
+
+    .post-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .post-thumb-tile {
+      aspect-ratio: 3 / 4;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid var(--border-subtle);
+      background: #07130d;
+      cursor: pointer;
+    }
+
+    .post-thumb-tile canvas,
+    .post-thumb-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .post-thumb-badge {
+      position: absolute;
+      bottom: 5px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(4, 10, 7, 0.72);
+      padding: 2px 6px;
+      border-radius: var(--radius-pill);
+    }
+
+    /* ==================== BOTTOM NAVIGATION BAR ==================== */
+    .bottom-nav {
+      position: relative;
+      z-index: 35;
+      height: var(--nav-height);
+      background: #050b08;
+      border-top: 1px solid rgba(52, 211, 153, 0.18);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      padding: 4px 4px 6px;
+    }
+
+    .bottom-nav.over-feed {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(3, 8, 6, 0.92), rgba(3, 8, 6, 0.45));
+      backdrop-filter: blur(12px);
+      border-top-color: rgba(52, 211, 153, 0.14);
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 2px;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .nav-item.active {
+      color: var(--emerald-bright);
+    }
+
+    .nav-item:active {
+      transform: scale(0.94);
+    }
+
+    .nav-create-frame {
+      width: 44px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--emerald-bright), var(--emerald));
+      color: #03120B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: -3px 0 0 rgba(52, 211, 153, 0.45), 3px 0 0 rgba(5, 150, 105, 0.65);
+    }
+
+    /* ==================== MODALS & SHEETS ==================== */
+    .sheet-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 4, 0.78);
+      backdrop-filter: blur(8px);
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      display: flex;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-height: 90%;
+      background: linear-gradient(180deg, #0b1e16 0%, #06100b 100%);
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      border-top: 1.5px solid rgba(52, 211, 153, 0.36);
+      padding: 14px 16px 22px;
+      overflow-y: auto;
+      animation: sheetUp 0.22s ease-out;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(35px); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .sheet-grabber {
+      width: 42px;
+      height: 4px;
+      border-radius: var(--radius-pill);
+      background: rgba(167, 196, 182, 0.35);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text-primary);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .method-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .method-tab {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(10, 25, 18, 0.8);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .method-tab.active {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--emerald-bright);
+      color: var(--emerald-bright);
+    }
+
+    .msg-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .msg-box.show {
+      display: block;
+    }
+
+    .msg-info {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #A7F3D0;
+    }
+
+    .msg-err {
+      background: rgba(248, 113, 113, 0.15);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+      color: #FECACA;
+    }
+
+    .auth-footer-switch {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .link-emerald {
+      background: none;
+      border: none;
+      color: var(--emerald-bright);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .demo-chip {
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: var(--emerald-bright);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      direction: ltr;
+    }
+
+    .comment-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .comment-bubble {
+      background: rgba(10, 26, 19, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+
+    .comment-author {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--emerald-bright);
+      margin-bottom: 3px;
+    }
+
+    .comment-body {
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 98px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 90;
+      background: rgba(9, 28, 19, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--emerald-bright);
+      color: var(--text-primary);
+      padding: 9px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div class="desktop-stage">
+    <div id="cocoAppFrame" class="phone-frame">
+      <!-- Top Bar -->
+      <header class="top-chrome">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>COCO</span>
+        </div>
+        <button id="topAccountBtn" class="account-pill" type="button" onclick="openAuthModal('signup')">
+          <span id="topAccountLabel">إنشاء حساب / دخول</span>
+        </button>
+      </header>
+
+      <!-- Main Viewport -->
+      <main id="viewport" class="viewport">
+        <!-- HOME FEED -->
+        <section id="view-home" class="view active" aria-label="الرئيسية">
+          <button class="search-trigger-btn" type="button" title="بحث" onclick="openSearchModal()">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+
+          <div class="feed-tabs">
+            <button id="tabFollowing" class="feed-tab-btn" type="button" onclick="switchFeedTab('following')">أتابع</button>
+            <button id="tabForYou" class="feed-tab-btn active" type="button" onclick="switchFeedTab('foryou')">لك</button>
+          </div>
+
+          <div id="feedStream" class="feed-stream"></div>
+        </section>
+
+        <!-- FRIENDS -->
+        <section id="view-friends" class="view" aria-label="الأصدقاء">
+          <div class="section-page">
+            <div class="section-title-row">
+              <h2 class="section-title">الأصدقاء والمتابعون</h2>
+              <span id="friendsCountLabel" class="section-sub"></span>
+            </div>
+            <div id="friendsListContainer"></div>
+          </div>
+        </section>
+
+        <!-- CREATE / STUDIO -->
+        <section id="view-create" class="view" aria-label="إنشاء منشور">
+          <div class="studio-camera-stage">
+            <canvas id="studioCanvas" class="studio-bg-canvas" width="420" height="800"></canvas>
+            <img id="studioUploadedImg" class="studio-bg-canvas" style="display:none;" alt="معاينة الصورة" />
+            <video id="studioUploadedVid" class="studio-bg-canvas" style="display:none;" muted loop playsinline autoplay></video>
+            <div class="studio-scrim"></div>
+
+            <!-- Top Bar: Close + Add Sound -->
+            <div class="studio-top-bar">
+              <button class="studio-close-btn" type="button" title="إغلاق" onclick="switchMainView('home')">×</button>
+              <button id="soundPillBtn" class="sound-pill-btn" type="button" onclick="cycleStudioSound()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <span id="studioSoundLabel">إضافة صوت — نبض الزمرد</span>
+              </button>
+              <span style="width:36px;"></span>
+            </div>
+
+            <!-- Right Side Studio Tools -->
+            <div class="studio-side-tools">
+              <button id="toolFlip" class="side-tool-btn" type="button" onclick="toggleStudioFlip()">
+                <span>↻</span>
+                <span>قلب</span>
+              </button>
+              <button id="toolSpeed" class="side-tool-btn" type="button" onclick="cycleStudioSpeed()">
+                <span id="studioSpeedVal">1x</span>
+                <span>السرعة</span>
+              </button>
+              <button id="toolFilter" class="side-tool-btn" type="button" onclick="cycleStudioFilter()">
+                <span>✦</span>
+                <span id="studioFilterVal">زمردي</span>
+              </button>
+              <button id="toolBeauty" class="side-tool-btn" type="button" onclick="toggleStudioBeauty()">
+                <span>☀</span>
+                <span>تنقية</span>
+              </button>
+              <button id="toolTimer" class="side-tool-btn" type="button" onclick="cycleStudioTimer()">
+                <span id="studioTimerVal">إيقاف</span>
+                <span>المؤقت</span>
+              </button>
+            </div>
+
+            <!-- Post Details Form -->
+            <div id="studioDetailsBox" class="studio-details-step">
+              <div class="sheet-head" style="margin-bottom:10px;">
+                <span class="sheet-title" style="font-size:15px;">تفاصيل المنشور</span>
+                <button class="sheet-close" type="button" onclick="toggleStudioDetails(false)">×</button>
+              </div>
+              <label class="field-label" for="postCaptionInput">الوصف</label>
+              <textarea id="postCaptionInput" class="input-field" rows="2" placeholder="اكتب وصفاً جذاباً لمنشورك على COCO..."></textarea>
+
+              <label class="field-label" style="margin-top:10px;" for="postTagsInput">الوسوم (#)</label>
+              <input id="postTagsInput" class="input-field" type="text" placeholder="#COCO #تصوير #إبداع" />
+
+              <label class="field-label" style="margin-top:10px;" for="postPrivacySelect">الخصوصية</label>
+              <select id="postPrivacySelect" class="input-field">
+                <option value="الجميع">الجميع</option>
+                <option value="المتابعون">المتابعون</option>
+                <option value="خاص">خاص</option>
+              </select>
+
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn-emerald" style="flex:1;" type="button" onclick="publishNewPost()">نشر الآن</button>
+                <button class="btn-ghost" type="button" onclick="toggleStudioDetails(false)">رجوع</button>
+              </div>
+            </div>
+
+            <!-- Bottom Shutter & Modes -->
+            <div id="studioBottomDock" class="studio-bottom-dock">
+              <div class="capture-row">
+                <button class="upload-tile-btn" type="button" onclick="document.getElementById('studioFileInput').click()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <span>تحميل</span>
+                </button>
+                <input id="studioFileInput" type="file" accept="image/*,video/*" style="display:none;" onchange="handleLocalMediaUpload(event)" />
+
+                <button class="shutter-outer" type="button" title="التقاط" onclick="triggerStudioCapture()">
+                  <span class="shutter-inner"></span>
+                </button>
+
+                <button class="next-step-pill" type="button" onclick="toggleStudioDetails(true)">التالي ←</button>
+              </div>
+
+              <div class="mode-switcher">
+                <button class="mode-pill" data-mode="60s" type="button" onclick="selectStudioMode('60s')">فيديو 60ث</button>
+                <button class="mode-pill active" data-mode="15s" type="button" onclick="selectStudioMode('15s')">فيديو 15ث</button>
+                <button class="mode-pill" data-mode="photo" type="button" onclick="selectStudioMode('photo')">صور</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section id="view-activity" class="view" aria-label="النشاط">
+          <div class="section-page">
+            <div class="section-title-row">
+              <h2 class="section-title">النشاط والإشعارات</h2>
+              <button class="btn-ghost" type="button" onclick="clearActivity()">تحديث</button>
+            </div>
+            <div id="activityListContainer"></div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="view-profile" class="view" aria-label="الملف الشخصي">
+          <div class="section-page">
+            <div class="profile-header-card">
+              <div class="profile-top-row">
+                <img id="profileAvatarImg" class="profile-avatar-lg" alt="الصورة الشخصية" />
+                <div>
+                  <div id="profileNameText" class="profile-display-name"></div>
+                  <div id="profileHandleText" class="profile-username-badge"></div>
+                </div>
+              </div>
+              <p id="profileBioText" class="profile-bio"></p>
+
+              <div class="stats-strip">
+                <div class="stat-box">
+                  <div id="statFollowing" class="stat-num">0</div>
+                  <div class="stat-label">أتابع</div>
+                </div>
+                <div class="stat-box">
+                  <div id="statFollowers" class="stat-num">0</div>
+                  <div class="stat-label">متابعون</div>
+                </div>
+                <div class="stat-box">
+                  <div id="statLikes" class="stat-num">0</div>
+                  <div class="stat-label">إعجابات</div>
+                </div>
+              </div>
+
+              <div class="profile-actions-row">
+                <button class="btn-emerald" style="flex:1;" type="button" onclick="openEditProfileModal()">تعديل الملف الشخصي</button>
+                <button id="authActionBtn" class="btn-ghost" type="button" onclick="handleProfileAuthButton()">حساب / خروج</button>
+              </div>
+            </div>
+
+            <div class="profile-subtabs">
+              <button id="subtabMyPosts" class="profile-subtab active" type="button" onclick="switchProfileSubtab('posts')">منشوراتي</button>
+              <button id="subtabSaved" class="profile-subtab" type="button" onclick="switchProfileSubtab('saved')">المحفوظات</button>
+            </div>
+
+            <div id="profileGridContainer" class="post-grid-3"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Persistent Bottom Navigation Bar (5 Items) -->
+      <nav id="bottomNav" class="bottom-nav over-feed" aria-label="التنقل السفلي">
+        <button id="nav-home" class="nav-item active" type="button" onclick="switchMainView('home')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3.2L3 10.5V21h6.5v-6h5v6H21V10.5L12 3.2z"></path>
+          </svg>
+          <span>الرئيسية</span>
+        </button>
+
+        <button id="nav-friends" class="nav-item" type="button" onclick="switchMainView('friends')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span>الأصدقاء</span>
+        </button>
+
+        <button id="nav-create" class="nav-item" type="button" onclick="switchMainView('create')" aria-label="إنشاء">
+          <span class="nav-create-frame">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </span>
+        </button>
+
+        <button id="nav-activity" class="nav-item" type="button" onclick="switchMainView('activity')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>النشاط</span>
+        </button>
+
+        <button id="nav-profile" class="nav-item" type="button" onclick="switchMainView('profile')">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>الملف الشخصي</span>
+        </button>
+      </nav>
+
+      <!-- ==================== AUTH MODAL ==================== -->
+      <div id="authModal" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+        <div class="sheet-panel">
+          <div class="sheet-grabber"></div>
+          <div class="sheet-head">
+            <h3 id="authModalTitle" class="sheet-title">إنشاء حساب</h3>
+            <button class="sheet-close" type="button" onclick="closeAuthModal()">×</button>
+          </div>
+
+          <div id="authMsgBox" class="msg-box"></div>
+
+          <!-- VIEW 1: SIGN UP (Default First Screen) -->
+          <div id="authSignupScreen">
+            <div id="signupStepEmail">
+              <label class="field-label" for="signupEmailInput">البريد الإلكتروني</label>
+              <input id="signupEmailInput" class="input-field ltr-input" type="email" placeholder="name@example.com" />
+              <button class="btn-emerald" style="width:100%; margin-top:12px;" type="button" onclick="sendSignupOtp()">إرسال رمز التحقق</button>
+            </div>
+
+            <div id="signupStepOtp" style="display:none;">
+              <label class="field-label" for="signupOtpInput">رمز التحقق المرسل إلى بريدك (OTP)</label>
+              <input id="signupOtpInput" class="input-field ltr-input" type="text" maxlength="6" placeholder="مثال: 482910" />
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button class="btn-emerald" style="flex:1;" type="button" onclick="verifySignupOtp()">تأكيد الرمز</button>
+                <button class="btn-ghost" type="button" onclick="resetSignupSteps()">تغيير البريد</button>
+              </div>
+            </div>
+
+            <div id="signupStepUsername" style="display:none;">
+              <label class="field-label" for="signupUsernameInput">اختيار اسم المستخدم (3 إلى 20 حرفاً: a-z, 0-9, _)</label>
+              <input id="signupUsernameInput" class="input-field ltr-input" type="text" maxlength="20" placeholder="مثال: coco_creator" oninput="sanitizeUsernameField(this)" />
+              <div id="signupUserHint" style="font-size:11.5px; color:var(--text-secondary); margin-top:5px;">الحد الأدنى 3 أحرف والحد الأقصى 20 حرفاً.</div>
+
+              <label class="field-label" style="margin-top:10px;" for="signupDisplayNameInput">الاسم الظاهر</label>
+              <input id="signupDisplayNameInput" class="input-field" type="text" placeholder="اسمك في COCO" />
+
+              <button class="btn-emerald" style="width:100%; margin-top:12px;" type="button" onclick="completeSignupAccount()">إتمام إنشاء الحساب</button>
+            </div>
+
+            <div class="auth-footer-switch">
+              <span style="font-size:13px; color:var(--text-secondary);">هل لديك حساب؟</span>
+              <button class="link-emerald" type="button" onclick="switchAuthScreen('login')">تسجيل الدخول</button>
+            </div>
+          </div>
+
+          <!-- VIEW 2: LOGIN (Username + Code OR Email + Code + Forgot Code) -->
+          <div id="authLoginScreen" style="display:none;">
+            <div class="method-tabs">
+              <button id="loginTabUsername" class="method-tab active" type="button" onclick="setLoginMethod('username')">اليوزر + الرمز</button>
+              <button id="loginTabEmail" class="method-tab" type="button" onclick="setLoginMethod('email')">البريد + الرمز</button>
+            </div>
+
+            <!-- Login by Username + Code -->
+            <div id="loginByUsernameBox">
+              <label class="field-label" for="loginUsernameInput">اسم المستخدم (3 أحرف فأكثر)</label>
+              <input id="loginUsernameInput" class="input-field ltr-input" type="text" maxlength="20" placeholder="coco_star أو nour_dev" oninput="sanitizeUsernameField(this)" />
+
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <button class="btn-ghost" style="flex:1;" type="button" onclick="requestLoginCode('username')">إرسال الرمز لليوزر</button>
+              </div>
+
+              <label class="field-label" style="margin-top:10px;" for="loginUsernameCodeInput">خانة الرمز (OTP)</label>
+              <input id="loginUsernameCodeInput" class="input-field ltr-input" type="text" maxlength="6" placeholder="أدخل رمز التحقق" />
+
+              <button class="btn-emerald" style="width:100%; margin-top:12px;" type="button" onclick="submitLogin('username')">دخول باليوزر</button>
+
+              <div class="demo-chips">
+                <button class="demo-chip" type="button" onclick="fillDemoLogin('coco_star')">@coco_star</button>
+                <button class="demo-chip" type="button" onclick="fillDemoLogin('nour_dev')">@nour_dev</button>
+              </div>
+            </div>
+
+            <!-- Login by Email + Code + Forgot Code -->
+            <div id="loginByEmailBox" style="display:none;">
+              <label class="field-label" for="loginEmailInput">البريد الإلكتروني</label>
+              <input id="loginEmailInput" class="input-field ltr-input" type="email" placeholder="star@coco.app" />
+
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:8px;">
+                <button class="btn-ghost" style="flex:1;" type="button" onclick="requestLoginCode('email')">إرسال الرمز للبريد</button>
+                <button class="link-emerald" type="button" onclick="handleForgotCode()">نسيت رمز</button>
+              </div>
+
+              <label class="field-label" style="margin-top:10px;" for="loginEmailCodeInput">خانة الرمز (OTP)</label>
+              <input id="loginEmailCodeInput" class="input-field ltr-input" type="text" maxlength="6" placeholder="أدخل رمز التحقق" />
+
+              <button class="btn-emerald" style="width:100%; margin-top:12px;" type="button" onclick="submitLogin('email')">دخول بالبريد</button>
+            </div>
+
+            <div class="auth-footer-switch">
+              <span style="font-size:13px; color:var(--text-secondary);">مستخدم جديد؟</span>
+              <button class="link-emerald" type="button" onclick="switchAuthScreen('signup')">إنشاء حساب</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== COMMENTS MODAL ==================== -->
+      <div id="commentsModal" class="sheet-backdrop" role="dialog" aria-modal="true">
+        <div class="sheet-panel">
+          <div class="sheet-grabber"></div>
+          <div class="sheet-head">
+            <h3 id="commentsTitle" class="sheet-title">التعليقات</h3>
+            <button class="sheet-close" type="button" onclick="closeCommentsModal()">×</button>
+          </div>
+          <div id="commentsList" class="comment-list"></div>
+          <div style="display:flex; gap:8px;">
+            <input id="newCommentInput" class="input-field" type="text" placeholder="أضف تعليقاً..." />
+            <button class="btn-emerald" type="button" onclick="submitComment()">إرسال</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== EDIT PROFILE MODAL ==================== -->
+      <div id="editProfileModal" class="sheet-backdrop" role="dialog" aria-modal="true">
+        <div class="sheet-panel">
+          <div class="sheet-grabber"></div>
+          <div class="sheet-head">
+            <h3 class="sheet-title">تعديل الملف الشخصي</h3>
+            <button class="sheet-close" type="button" onclick="closeEditProfileModal()">×</button>
+          </div>
+          <div id="editProfileErr" class="msg-box msg-err"></div>
+
+          <label class="field-label" for="editNameInput">الاسم الظاهر</label>
+          <input id="editNameInput" class="input-field" type="text" />
+
+          <label class="field-label" style="margin-top:10px;" for="editUsernameInput">اسم المستخدم (3 إلى 20 حرفاً: a-z, 0-9, _)</label>
+          <input id="editUsernameInput" class="input-field ltr-input" type="text" maxlength="20" oninput="sanitizeUsernameField(this)" />
+
+          <label class="field-label" style="margin-top:10px;" for="editBioInput">النبذة التعريفية</label>
+          <textarea id="editBioInput" class="input-field" rows="2"></textarea>
+
+          <label class="field-label" style="margin-top:10px;" for="editAvatarInput">تغيير الصورة الشخصية (اختياري)</label>
+          <input id="editAvatarInput" class="input-field" type="file" accept="image/*" onchange="handleEditAvatarFile(event)" />
+
+          <button class="btn-emerald" style="width:100%; margin-top:14px;" type="button" onclick="saveProfileEdits()">حفظ التعديلات</button>
+        </div>
+      </div>
+
+      <!-- ==================== SEARCH MODAL ==================== -->
+      <div id="searchModal" class="sheet-backdrop" role="dialog" aria-modal="true">
+        <div class="sheet-panel">
+          <div class="sheet-grabber"></div>
+          <div class="sheet-head">
+            <h3 class="sheet-title">بحث في COCO</h3>
+            <button class="sheet-close" type="button" onclick="closeSearchModal()">×</button>
+          </div>
+          <input id="searchQueryInput" class="input-field" type="text" placeholder="ابحث باليوزر، الوسم (#)، أو الوصف..." oninput="renderSearchResults()" />
+          <div id="searchResultsContainer" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <!-- ==================== CREATOR PROFILE MODAL ==================== -->
+      <div id="creatorModal" class="sheet-backdrop" role="dialog" aria-modal="true">
+        <div class="sheet-panel">
+          <div class="sheet-grabber"></div>
+          <div class="sheet-head">
+            <h3 id="creatorModalTitle" class="sheet-title">حساب الصانع</h3>
+            <button class="sheet-close" type="button" onclick="closeCreatorModal()">×</button>
+          </div>
+          <div id="creatorModalBody"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      function makeAvatarDataUrl(label, bg1, bg2) {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 160;
+          c.height = 160;
+          const ctx = c.getContext("2d");
+          const grad = ctx.createLinearGradient(0, 0, 160, 160);
+          grad.addColorStop(0, bg1);
+          grad.addColorStop(1, bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 160, 160);
+
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.beginPath();
+          ctx.arc(128, 32, 46, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#04120B";
+          ctx.beginPath();
+          ctx.arc(80, 62, 26, 0, Math.PI * 2);
+          ctx.arc(80, 134, 44, Math.PI, 0);
+          ctx.fill();
+
+          ctx.fillStyle = "#ECFDF5";
+          ctx.font = "bold 20px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(label.slice(0, 2).toUpperCase(), 80, 70);
+          return c.toDataURL("image/png");
+        } catch (_e) {
+          return "";
+        }
+      }
+
+      const AVATARS = {
+        star: makeAvatarDataUrl("CS", "#10B981", "#065F46"),
+        nour: makeAvatarDataUrl("ND", "#34D399", "#047857"),
+        layla: makeAvatarDataUrl("LH", "#059669", "#064E3B"),
+        me: makeAvatarDataUrl("CC", "#10B981", "#022C22")
+      };
+
+      const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/;
+
+      const state = {
+        activeView: "home",
+        feedTab: "foryou",
+        profileSubtab: "posts",
+        authScreen: "signup",
+        loginMethod: "username",
+        currentOtpCode: "482910",
+        pendingSignupEmail: "",
+        pendingSignupOtpVerified: false,
+        pendingLoginTarget: "",
+        tempEditedAvatar: "",
+        tempStudioUploadUrl: "",
+        tempStudioUploadType: "",
+        currentUser: {
+          isLoggedIn: false,
+          name: "زائر COCO",
+          username: "coco_guest",
+          email: "",
+          bio: "استكشف مقاطع الفيديو وسلاسل الصور بطابع زجاجي زمردي على COCO.",
+          avatar: AVATARS.me
+        },
+        registeredUsers: {
+          coco_star: {
+            username: "coco_star",
+            name: "نجم كوكو",
+            email: "star@coco.app",
+            bio: "صانع محتوى بصري ومقاطع قصيرة بطابع زمردي.",
+            avatar: AVATARS.star,
+            followers: 14800,
+            following: 192,
+            likes: 264000
+          },
+          nour_dev: {
+            username: "nour_dev",
+            name: "نور التقني",
+            email: "nour@coco.app",
+            bio: "تطوير واجهات حديثة وتجارب مستخدم سريعة.",
+            avatar: AVATARS.nour,
+            followers: 9320,
+            following: 145,
+            likes: 118500
+          },
+          layla_lens: {
+            username: "layla_lens",
+            name: "ليلى عدسة",
+            email: "layla@coco.app",
+            bio: "سلاسل صور وتفاصيل إضاءة ليلية وألوان طبيعية.",
+            avatar: AVATARS.layla,
+            followers: 6120,
+            following: 210,
+            likes: 87400
+          }
+        },
+        followingHandles: ["coco_star"],
+        savedPostIds: ["p1"],
+        activeCommentPostId: null,
+        studio: {
+          mode: "15s",
+          flipped: false,
+          speedIndex: 1,
+          speeds: ["0.5x", "1x", "1.5x", "2x"],
+          filterIndex: 0,
+          filters: ["زمردي", "ليلي", "نقي", "دافئ"],
+          beauty: true,
+          timerIndex: 0,
+          timers: ["إيقاف", "3ث", "10ث"],
+          soundIndex: 0,
+          sounds: [
+            "نبض الزمرد — موسيقى أصلية",
+            "إيقاع الليل الهادئ — COCO Studio",
+            "صدى الصباح — لحن سريع"
+          ],
+          isPlayingSim: true
+        },
+        posts: [
+          {
+            id: "p1",
+            creatorHandle: "coco_star",
+            creatorName: "نجم كوكو",
+            creatorAvatar: AVATARS.star,
+            type: "video",
+            caption: "إضاءة زجاجية خضراء وحركة سلسة في قلب الليل.",
+            tags: ["#COCO", "#زمرد", "#محتوى_قصير"],
+            sound: "نبض الزمرد — موسيقى أصلية",
+            likes: 4820,
+            liked: false,
+            comments: [
+              { author: "@nour_dev", text: "الألوان والتباين ممتازين جداً!" },
+              { author: "@layla_lens", text: "حبيت انسيابية المشهد." }
+            ],
+            shares: 310,
+            fromFollowing: true,
+            isMine: false,
+            privacy: "الجميع",
+            slides: [
+              { kind: "scene", sceneType: "orb", accent: "#10B981", label: "مشهد 1" }
+            ]
+          },
+          {
+            id: "p2",
+            creatorHandle: "layla_lens",
+            creatorName: "ليلى عدسة",
+            creatorAvatar: AVATARS.layla,
+            type: "carousel",
+            caption: "سلسلة صور ثلاثية: اسحب يميناً أو يساراً لتقليب اللقطات.",
+            tags: ["#سلسلة_صور", "#تصوير", "#COCO"],
+            sound: "إيقاع الليل الهادئ — COCO Studio",
+            likes: 3190,
+            liked: true,
+            comments: [
+              { author: "@coco_star", text: "اللقطة الثانية مميزة للغاية." }
+            ],
+            shares: 185,
+            fromFollowing: false,
+            isMine: false,
+            privacy: "الجميع",
+            slides: [
+              { kind: "scene", sceneType: "waves", accent: "#34D399", label: "صورة 1/3" },
+              { kind: "scene", sceneType: "grid", accent: "#10B981", label: "صورة 2/3" },
+              { kind: "scene", sceneType: "orb", accent: "#059669", label: "صورة 3/3" }
+            ]
+          },
+          {
+            id: "p3",
+            creatorHandle: "nour_dev",
+            creatorName: "نور التقني",
+            creatorAvatar: AVATARS.nour,
+            type: "video",
+            caption: "تصميم داكن بلمسات زمردية وواجهة سريعة الاستجابة.",
+            tags: ["#تصميم", "#واجهة", "#COCO"],
+            sound: "صدى الصباح — لحن سريع",
+            likes: 2740,
+            liked: false,
+            comments: [],
+            shares: 142,
+            fromFollowing: false,
+            isMine: false,
+            privacy: "الجميع",
+            slides: [
+              { kind: "scene", sceneType: "grid", accent: "#34D399", label: "لقطة تقنية" }
+            ]
+          }
+        ],
+        activities: [
+          { id: "a1", text: "أعجب @coco_star بمنشورك على COCO.", time: "منذ 5 دقائق" },
+          { id: "a2", text: "بدأ @nour_dev بمتابعتك.", time: "منذ 24 دقيقة" },
+          { id: "a3", text: "تم حفظ منشورك ضمن المفضلة.", time: "منذ ساعة" }
+        ]
+      };
+
+      const carouselIndices = {};
+      const pausedPosts = {};
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2400);
+      }
+
+      window.sanitizeUsernameField = function (inputEl) {
+        if (!inputEl) return;
+        const cleaned = inputEl.value.toLowerCase().replace(/[^a-z0-9_]/g, "");
+        if (inputEl.value !== cleaned) {
+          inputEl.value = cleaned;
+        }
+      };
+
+      function drawSceneCanvas(canvas, sceneType, accent, label, timeSec, opts) {
+        if (!canvas || !canvas.getContext) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width || 390;
+        const h = canvas.height || 720;
+        const t = timeSec || 0;
+        const filterName = (opts && opts.filter) || "زمردي";
+        const flipped = Boolean(opts && opts.flipped);
+
+        ctx.save();
+        ctx.clearRect(0, 0, w, h);
+
+        if (flipped) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+
+        const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+        if (filterName === "ليلي") {
+          bgGrad.addColorStop(0, "#030b08");
+          bgGrad.addColorStop(0.55, "#061a12");
+          bgGrad.addColorStop(1, "#020705");
+        } else if (filterName === "دافئ") {
+          bgGrad.addColorStop(0, "#0b1912");
+          bgGrad.addColorStop(0.55, "#112b1e");
+          bgGrad.addColorStop(1, "#050d09");
+        } else {
+          bgGrad.addColorStop(0, "#05140e");
+          bgGrad.addColorStop(0.5, "#0a2519");
+          bgGrad.addColorStop(1, "#030906");
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const pulse = Math.sin(t * 2.1) * 14;
+        const cx = w * 0.52 + Math.cos(t * 1.1) * 24;
+        const cy = h * 0.44 + Math.sin(t * 1.4) * 20;
+
+        const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 165 + pulse);
+        glow.addColorStop(0, "rgba(52, 211, 153, 0.55)");
+        glow.addColorStop(0.5, "rgba(16, 185, 129, 0.22)");
+        glow.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 180 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (sceneType === "waves") {
+          for (let i = 0; i < 4; i++) {
+            ctx.strokeStyle = i % 2 === 0 ? "rgba(52, 211, 153, 0.34)" : "rgba(16, 185, 129, 0.2)";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 14) {
+              const y = h * (0.34 + i * 0.09) + Math.sin(x * 0.018 + t * 2 + i) * 22;
+              if (x === 0) ctx.moveTo(x, y);
+              else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        } else if (sceneType === "grid") {
+          ctx.strokeStyle = "rgba(52, 211, 153, 0.14)";
+          ctx.lineWidth = 1;
+          const step = 38;
+          for (let x = 0; x <= w; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+            ctx.stroke();
+          }
+          for (let y = 0; y <= h; y += step) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+            ctx.stroke();
+          }
+        }
+
+        // Glassmorphism central card inside canvas
+        const cardW = Math.min(250, w - 70);
+        const cardH = 150;
+        const cardX = (w - cardW) / 2;
+        const cardY = (h - cardH) / 2 - 20 + Math.sin(t * 1.8) * 6;
+
+        ctx.fillStyle = "rgba(16, 185, 129, 0.13)";
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.42)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, cardW, cardH, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = accent || "#34D399";
+        ctx.font = "bold 22px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("COCO STUDIO", w / 2, cardY + 62);
+
+        ctx.fillStyle = "#D1FAE5";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(label || "محتوى مرئي", w / 2, cardY + 98);
+
+        ctx.restore();
+      }
+
+      // ==================== NAVIGATION ====================
+      window.switchMainView = function (viewName) {
+        const valid = ["home", "friends", "create", "activity", "profile"];
+        const target = valid.includes(viewName) ? viewName : "home";
+        state.activeView = target;
+
+        document.querySelectorAll(".view").forEach((el) => {
+          el.classList.toggle("active", el.id === "view-" + target);
+        });
+
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.classList.toggle("active", btn.id === "nav-" + target);
+        });
+
+        const bottomNav = document.getElementById("bottomNav");
+        if (bottomNav) {
+          bottomNav.classList.toggle("over-feed", target === "home");
+        }
+
+        if (target === "friends") renderFriendsView();
+        if (target === "activity") renderActivityView();
+        if (target === "profile") renderProfileView();
+        if (target === "create") {
+          toggleStudioDetails(false);
+          renderStudioFrame();
+        }
+      };
+
+      window.switchFeedTab = function (tab) {
+        state.feedTab = tab === "following" ? "following" : "foryou";
+        document.getElementById("tabFollowing").classList.toggle("active", state.feedTab === "following");
+        document.getElementById("tabForYou").classList.toggle("active", state.feedTab === "foryou");
+        renderFeedStream();
+      };
+
+      // ==================== FEED RENDER & INTERACTIONS ====================
+      function getVisiblePosts() {
+        if (state.feedTab === "following") {
+          const list = state.posts.filter((p) => state.followingHandles.includes(p.creatorHandle) || p.isMine);
+          return list.length ? list : state.posts.slice(0, 1);
+        }
+        return state.posts;
+      }
+
+      function renderFeedStream() {
+        const stream = document.getElementById("feedStream");
+        if (!stream) return;
+        const posts = getVisiblePosts();
+        stream.innerHTML = "";
+
+        posts.forEach((post) => {
+          if (typeof carouselIndices[post.id] !== "number") {
+            carouselIndices[post.id] = 0;
+          }
+
+          const card = document.createElement("article");
+          card.className = "feed-card";
+          card.dataset.postId = post.id;
+
+          const stage = document.createElement("div");
+          stage.className = "media-stage";
+
+          let clickTimer = null;
+          stage.addEventListener("click", (e) => {
+            if (e.target.closest(".carousel-nav") || e.target.closest(".action-rail") || e.target.closest(".feed-meta")) {
+              return;
+            }
+            if (clickTimer) {
+              clearTimeout(clickTimer);
+              clickTimer = null;
+              triggerDoubleTapLike(post.id, stage, e);
+            } else {
+              clickTimer = setTimeout(() => {
+                clickTimer = null;
+                togglePostPlayState(post.id);
+              }, 220);
+            }
+          });
+
+          const track = document.createElement("div");
+          track.className = "carousel-track";
+          track.id = "track-" + post.id;
+          track.style.transform = `translateX(${carouselIndices[post.id] * 100}%)`;
+
+          post.slides.forEach((sl, idx) => {
+            const slide = document.createElement("div");
+            slide.className = "carousel-slide";
+
+            if (sl.kind === "image" && sl.src) {
+              const img = document.createElement("img");
+              img.src = sl.src;
+              img.alt = post.caption;
+              slide.appendChild(img);
+            } else if (sl.kind === "video" && sl.src) {
+              const vid = document.createElement("video");
+              vid.src = sl.src;
+              vid.muted = true;
+              vid.loop = true;
+              vid.playsInline = true;
+              vid.autoplay = true;
+              slide.appendChild(vid);
+            } else {
+              const c = document.createElement("canvas");
+              c.width = 400;
+              c.height = 760;
+              c.dataset.sceneType = sl.sceneType || "orb";
+              c.dataset.accent = sl.accent || "#10B981";
+              c.dataset.label = sl.label || `مشهد ${idx + 1}`;
+              drawSceneCanvas(c, c.dataset.sceneType, c.dataset.accent, c.dataset.label, 0);
+              slide.appendChild(c);
+            }
+            track.appendChild(slide);
+          });
+
+          stage.appendChild(track);
+
+          if (post.slides.length > 1) {
+            const prevBtn = document.createElement("button");
+            prevBtn.type = "button";
+            prevBtn.className = "carousel-nav prev";
+            prevBtn.textContent = "›";
+            prevBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              stepCarousel(post.id, -1, post.slides.length);
+            };
+
+            const nextBtn = document.createElement("button");
+            nextBtn.type = "button";
+            nextBtn.className = "carousel-nav next";
+            nextBtn.textContent = "‹";
+            nextBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              stepCarousel(post.id, 1, post.slides.length);
+            };
+
+            const dots = document.createElement("div");
+            dots.className = "carousel-dots";
+            dots.id = "dots-" + post.id;
+            post.slides.forEach((_s, i) => {
+              const d = document.createElement("span");
+              d.className = "carousel-dot" + (i === carouselIndices[post.id] ? " active" : "");
+              dots.appendChild(d);
+            });
+
+            stage.appendChild(prevBtn);
+            stage.appendChild(nextBtn);
+            stage.appendChild(dots);
+          }
+
+          const statusPill = document.createElement("div");
+          statusPill.className = "play-status-pill";
+          statusPill.id = "playPill-" + post.id;
+          statusPill.textContent = pausedPosts[post.id] ? "متوقف مؤقتاً" : (post.type === "carousel" ? "سلسلة صور" : "تشغيل");
+          stage.appendChild(statusPill);
+
+          const heart = document.createElement("div");
+          heart.className = "heart-burst";
+          heart.innerHTML = `<svg width="84" height="84" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+          stage.appendChild(heart);
+
+          const grad = document.createElement("div");
+          grad.className = "feed-gradient";
+
+          const isFollowed = state.followingHandles.includes(post.creatorHandle);
+          const isSaved = state.savedPostIds.includes(post.id);
+
+          const rail = document.createElement("div");
+          rail.className = "action-rail";
+          rail.innerHTML = `
+            <div class="rail-avatar-wrap">
+              <img class="rail-avatar" src="${post.creatorAvatar || AVATARS.star}" alt="${post.creatorName}" onclick="openCreatorModal('${post.creatorHandle}')" />
+              <button class="rail-follow-badge ${isFollowed ? "followed" : ""}" type="button" title="متابعة" onclick="toggleFollowCreator('${post.creatorHandle}')">${isFollowed ? "✓" : "+"}</button>
+            </div>
+            <button class="rail-btn ${post.liked ? "active" : ""}" type="button" onclick="toggleLikePost('${post.id}')">
+              <span class="rail-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="${post.liked ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </span>
+              <span class="rail-count">${formatCompactCount(post.likes)}</span>
+            </button>
+            <button class="rail-btn" type="button" onclick="openCommentsModal('${post.id}')">
+              <span class="rail-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="rail-count">${post.comments.length}</span>
+            </button>
+            <button class="rail-btn ${isSaved ? "active" : ""}" type="button" onclick="toggleSavePost('${post.id}')">
+              <span class="rail-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+              </span>
+              <span class="rail-count">${isSaved ? "محفوظ" : "حفظ"}</span>
+            </button>
+            <button class="rail-btn" type="button" onclick="sharePost('${post.id}')">
+              <span class="rail-icon-box">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+              </span>
+              <span class="rail-count">${post.shares}</span>
+            </button>
+          `;
+
+          const meta = document.createElement("div");
+          meta.className = "feed-meta";
+          meta.innerHTML = `
+            <button class="creator-handle-btn" type="button" onclick="openCreatorModal('${post.creatorHandle}')">
+              <span>@${post.creatorHandle}</span>
+              <span style="color:var(--text-primary); font-weight:600;">• ${post.creatorName}</span>
+            </button>
+            <p class="feed-caption">${escapeHtml(post.caption)}</p>
+            <div class="feed-tags">${post.tags.map((t) => `<span class="feed-tag">${escapeHtml(t)}</span>`).join("")}</div>
+            <div class="feed-sound-row">
+              <span>♫</span>
+              <span>${escapeHtml(post.sound)}</span>
+            </div>
+          `;
+
+          card.appendChild(stage);
+          card.appendChild(grad);
+          card.appendChild(rail);
+          card.appendChild(meta);
+          stream.appendChild(card);
+        });
+      }
+
+      function stepCarousel(postId, delta, total) {
+        const current = carouselIndices[postId] || 0;
+        const next = (current + delta + total) % total;
+        carouselIndices[postId] = next;
+        const track = document.getElementById("track-" + postId);
+        if (track) track.style.transform = `translateX(${next * 100}%)`;
+        const dots = document.getElementById("dots-" + postId);
+        if (dots) {
+          Array.from(dots.children).forEach((dot, idx) => {
+            dot.classList.toggle("active", idx === next);
+          });
+        }
+      }
+
+      function togglePostPlayState(postId) {
+        pausedPosts[postId] = !pausedPosts[postId];
+        const pill = document.getElementById("playPill-" + postId);
+        if (pill) {
+          pill.textContent = pausedPosts[postId] ? "متوقف مؤقتاً" : "تشغيل";
+        }
+      }
+
+      function triggerDoubleTapLike(postId, stageEl, ev) {
+        const post = state.posts.find((p) => p.id === postId);
+        if (post && !post.liked) {
+          post.liked = true;
+          post.likes += 1;
+          renderFeedStream();
+          renderProfileView();
+        }
+        const burst = stageEl.querySelector(".heart-burst");
+        if (burst) {
+          const rect = stageEl.getBoundingClientRect();
+          burst.style.left = (ev.clientX - rect.left) + "px";
+          burst.style.top = (ev.clientY - rect.top) + "px";
+          burst.classList.add("pop");
+          setTimeout(() => burst.classList.remove("pop"), 450);
+        }
+      }
+
+      window.toggleLikePost = function (postId) {
+        const post = state.posts.find((p) => p.id === postId);
+        if (!post) return;
+        post.liked = !post.liked;
+        post.likes += post.liked ? 1 : -1;
+        renderFeedStream();
+        renderProfileView();
+      };
+
+      window.toggleSavePost = function (postId) {
+        const idx = state.savedPostIds.indexOf(postId);
+        if (idx >= 0) {
+          state.savedPostIds.splice(idx, 1);
+          showToast("تمت الإزالة من المحفوظات");
+        } else {
+          state.savedPostIds.push(postId);
+          showToast("تمت الإضافة إلى المحفوظات");
+        }
+        renderFeedStream();
+        renderProfileView();
+      };
+
+      window.toggleFollowCreator = function (handle) {
+        if (!handle || handle === state.currentUser.username) return;
+        const idx = state.followingHandles.indexOf(handle);
+        if (idx >= 0) {
+          state.followingHandles.splice(idx, 1);
+          showToast(`تم إلغاء متابعة @${handle}`);
+        } else {
+          state.followingHandles.push(handle);
+          showToast(`أصبحت تتابع @${handle}`);
+        }
+        renderFeedStream();
+        renderFriendsView();
+        renderProfileView();
+      };
+
+      window.sharePost = function (postId) {
+        const post = state.posts.find((p) => p.id === postId);
+        if (!post) return;
+        post.shares += 1;
+        showToast(`تم نسخ رابط منشور @${post.creatorHandle}`);
+        renderFeedStream();
+      };
+
+      // ==================== COMMENTS MODAL ====================
+      window.openCommentsModal = function (postId) {
+        state.activeCommentPostId = postId;
+        const post = state.posts.find((p) => p.id === postId);
+        if (!post) return;
+        document.getElementById("commentsTitle").textContent = `التعليقات (${post.comments.length})`;
+        renderCommentsList(post);
+        document.getElementById("commentsModal").classList.add("open");
+      };
+
+      window.closeCommentsModal = function () {
+        document.getElementById("commentsModal").classList.remove("open");
+        state.activeCommentPostId = null;
+      };
+
+      function renderCommentsList(post) {
+        const box = document.getElementById("commentsList");
+        if (!post.comments.length) {
+          box.innerHTML = `<p style="font-size:13px; color:var(--text-secondary); text-align:center; padding:14px;">لا توجد تعليقات بعد. كن أول من يعلق!</p>`;
+          return;
+        }
+        box.innerHTML = post.comments
+          .map(
+            (c) => `
+          <div class="comment-bubble">
+            <div class="comment-author">${escapeHtml(c.author)}</div>
+            <div class="comment-body">${escapeHtml(c.text)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+
+      window.submitComment = function () {
+        if (!state.activeCommentPostId) return;
+        const input = document.getElementById("newCommentInput");
+        const txt = (input.value || "").trim();
+        if (!txt) return;
+        const post = state.posts.find((p) => p.id === state.activeCommentPostId);
+        if (!post) return;
+        const authorTag = "@" + (state.currentUser.isLoggedIn ? state.currentUser.username : "coco_guest");
+        post.comments.push({ author: authorTag, text: txt });
+        input.value = "";
+        document.getElementById("commentsTitle").textContent = `التعليقات (${post.comments.length})`;
+        renderCommentsList(post);
+        renderFeedStream();
+      };
+
+      // ==================== AUTH MODAL (SIGNUP FIRST -> LOGIN SECOND) ====================
+      window.openAuthModal = function (screenMode) {
+        clearAuthMessage();
+        switchAuthScreen(screenMode === "login" ? "login" : "signup");
+        document.getElementById("authModal").classList.add("open");
+      };
+
+      window.closeAuthModal = function () {
+        document.getElementById("authModal").classList.remove("open");
+      };
+
+      window.switchAuthScreen = function (screen) {
+        clearAuthMessage();
+        state.authScreen = screen === "login" ? "login" : "signup";
+        const isLogin = state.authScreen === "login";
+
+        document.getElementById("authModalTitle").textContent = isLogin ? "تسجيل الدخول" : "إنشاء حساب";
+        document.getElementById("authSignupScreen").style.display = isLogin ? "none" : "block";
+        document.getElementById("authLoginScreen").style.display = isLogin ? "block" : "none";
+
+        if (!isLogin) {
+          resetSignupSteps();
+        } else {
+          setLoginMethod(state.loginMethod);
+        }
+      };
+
+      function showAuthMessage(text, isError) {
+        const box = document.getElementById("authMsgBox");
+        box.textContent = text;
+        box.className = "msg-box show " + (isError ? "msg-err" : "msg-info");
+      }
+
+      function clearAuthMessage() {
+        const box = document.getElementById("authMsgBox");
+        if (!box) return;
+        box.textContent = "";
+        box.className = "msg-box";
+      }
+
+      window.resetSignupSteps = function () {
+        state.pendingSignupEmail = "";
+        state.pendingSignupOtpVerified = false;
+        document.getElementById("signupStepEmail").style.display = "block";
+        document.getElementById("signupStepOtp").style.display = "none";
+        document.getElementById("signupStepUsername").style.display = "none";
+      };
+
+      window.sendSignupOtp = function () {
+        const email = (document.getElementById("signupEmailInput").value || "").trim().toLowerCase();
+        if (!email || !email.includes("@")) {
+          showAuthMessage("يرجى إدخال بريد إلكتروني صحيح لإنشاء الحساب.", true);
+          return;
+        }
+        state.pendingSignupEmail = email;
+        state.currentOtpCode = "482910";
+        document.getElementById("signupStepEmail").style.display = "none";
+        document.getElementById("signupStepOtp").style.display = "block";
+        document.getElementById("signupOtpInput").value = "482910";
+        showAuthMessage(`تم إرسال رمز التحقق إلى ${email} — رمز التجربة: 482910`, false);
+      };
+
+      window.verifySignupOtp = function () {
+        const otp = (document.getElementById("signupOtpInput").value || "").trim();
+        if (!otp || otp.length < 4) {
+          showAuthMessage("يرجى إدخال رمز التحقق الصحيح.", true);
+          return;
+        }
+        state.pendingSignupOtpVerified = true;
+        document.getElementById("signupStepOtp").style.display = "none";
+        document.getElementById("signupStepUsername").style.display = "block";
+        showAuthMessage("تم تأكيد البريد. اختر الآن اسم المستخدم (3 إلى 20 حرفاً).", false);
+      };
+
+      window.completeSignupAccount = function () {
+        if (!state.pendingSignupOtpVerified || !state.pendingSignupEmail) {
+          showAuthMessage("يرجى تأكيد البريد الإلكتروني ورمز التحقق أولاً.", true);
+          return;
+        }
+        const unameInput = document.getElementById("signupUsernameInput");
+        sanitizeUsernameField(unameInput);
+        const uname = unameInput.value.trim();
+        const dispName = (document.getElementById("signupDisplayNameInput").value || "").trim();
+
+        if (!USERNAME_REGEX.test(uname)) {
+          showAuthMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً ويحتوي فقط على (a-z, 0-9, _).", true);
+          return;
+        }
+        if (state.registeredUsers[uname]) {
+          showAuthMessage("اسم المستخدم محجوز مسبقاً، اختر اسماً آخر.", true);
+          return;
+        }
+
+        const finalName = dispName || uname;
+        const avatarUrl = makeAvatarDataUrl(finalName, "#10B981", "#047857");
+
+        state.registeredUsers[uname] = {
+          username: uname,
+          name: finalName,
+          email: state.pendingSignupEmail,
+          bio: "عضو جديد في COCO.",
+          avatar: avatarUrl,
+          followers: 1,
+          following: 0,
+          likes: 0
+        };
+
+        state.currentUser = {
+          isLoggedIn: true,
+          name: finalName,
+          username: uname,
+          email: state.pendingSignupEmail,
+          bio: "عضو جديد في COCO.",
+          avatar: avatarUrl
+        };
+
+        closeAuthModal();
+        syncAccountChrome();
+        renderProfileView();
+        showToast(`مرحباً بك في COCO يا @${uname}`);
+      };
+
+      window.setLoginMethod = function (method) {
+        clearAuthMessage();
+        state.loginMethod = method === "email" ? "email" : "username";
+        const isUser = state.loginMethod === "username";
+        document.getElementById("loginTabUsername").classList.toggle("active", isUser);
+        document.getElementById("loginTabEmail").classList.toggle("active", !isUser);
+        document.getElementById("loginByUsernameBox").style.display = isUser ? "block" : "none";
+        document.getElementById("loginByEmailBox").style.display = isUser ? "none" : "block";
+      };
+
+      window.fillDemoLogin = function (handle) {
+        const inp = document.getElementById("loginUsernameInput");
+        inp.value = handle;
+        sanitizeUsernameField(inp);
+        document.getElementById("loginUsernameCodeInput").value = "482910";
+        showAuthMessage(`تم تعبئة @${handle} ورمز التحقق التجريبي 482910.`, false);
+      };
+
+      window.requestLoginCode = function (mode) {
+        state.currentOtpCode = "482910";
+        if (mode === "username") {
+          const inp = document.getElementById("loginUsernameInput");
+          sanitizeUsernameField(inp);
+          const u = inp.value.trim();
+          if (!USERNAME_REGEX.test(u)) {
+            showAuthMessage("أدخل اسم مستخدم صحيح من 3 إلى 20 حرفاً (a-z, 0-9, _).", true);
+            return;
+          }
+          const found = state.registeredUsers[u];
+          if (!found) {
+            showAuthMessage(`اليوزر @${u} غير مسجّل بعد. يمكنك إنشاء حساب جديد من الأسفل.`, true);
+            return;
+          }
+          state.pendingLoginTarget = u;
+          document.getElementById("loginUsernameCodeInput").value = "482910";
+          showAuthMessage(`تم إرسال الرمز إلى الحساب المرتبط بـ @${u} — رمز التجربة: 482910`, false);
+        } else {
+          const email = (document.getElementById("loginEmailInput").value || "").trim().toLowerCase();
+          if (!email || !email.includes("@")) {
+            showAuthMessage("يرجى إدخال بريد إلكتروني صحيح.", true);
+            return;
+          }
+          state.pendingLoginTarget = email;
+          document.getElementById("loginEmailCodeInput").value = "482910";
+          showAuthMessage(`تم إرسال الرمز إلى ${email} — رمز التجربة: 482910`, false);
+        }
+      };
+
+      window.handleForgotCode = function () {
+        const email = (document.getElementById("loginEmailInput").value || "").trim().toLowerCase();
+        state.currentOtpCode = "482910";
+        document.getElementById("loginEmailCodeInput").value = "482910";
+        showAuthMessage(
+          email
+            ? `تم إرسال رمز استعادة الدخول الجديد إلى ${email}: 482910`
+            : "تم إرسال رمز استعادة الدخول الجديد إلى بريدك: 482910",
+          false
+        );
+      };
+
+      window.submitLogin = function (mode) {
+        if (mode === "username") {
+          const inp = document.getElementById("loginUsernameInput");
+          sanitizeUsernameField(inp);
+          const u = inp.value.trim();
+          const code = (document.getElementById("loginUsernameCodeInput").value || "").trim();
+
+          if (!USERNAME_REGEX.test(u)) {
+            showAuthMessage("اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً.", true);
+            return;
+          }
+          if (!code || code.length < 4) {
+            showAuthMessage("يرجى إدخال الرمز في خانة الرمز.", true);
+            return;
+          }
+
+          const existing = state.registeredUsers[u];
+          if (!existing) {
+            showAuthMessage("هذا اليوزر غير موجود ضمن الحسابات المسجلة.", true);
+            return;
+          }
+
+          state.currentUser = {
+            isLoggedIn: true,
+            name: existing.name,
+            username: existing.username,
+            email: existing.email,
+            bio: existing.bio,
+            avatar: existing.avatar
+          };
+          closeAuthModal();
+          syncAccountChrome();
+          renderProfileView();
+          showToast(`تم تسجيل الدخول كـ @${existing.username}`);
+        } else {
+          const email = (document.getElementById("loginEmailInput").value || "").trim().toLowerCase();
+          const code = (document.getElementById("loginEmailCodeInput").value || "").trim();
+
+          if (!email || !email.includes("@")) {
+            showAuthMessage("يرجى إدخال البريد الإلكتروني.", true);
+            return;
+          }
+          if (!code || code.length < 4) {
+            showAuthMessage("يرجى إدخال الرمز في خانة الرمز.", true);
+            return;
+          }
+
+          const matchedEntry = Object.values(state.registeredUsers).find((acc) => acc.email === email);
+          const handle = matchedEntry ? matchedEntry.username : "coco_member";
+          const dispName = matchedEntry ? matchedEntry.name : email.split("@")[0];
+          const avatar = matchedEntry ? matchedEntry.avatar : makeAvatarDataUrl(dispName, "#10B981", "#065F46");
+
+          state.currentUser = {
+            isLoggedIn: true,
+            name: dispName,
+            username: handle,
+            email: email,
+            bio: matchedEntry ? matchedEntry.bio : "حساب مفعّل عبر البريد الإلكتروني في COCO.",
+            avatar: avatar
+          };
+          closeAuthModal();
+          syncAccountChrome();
+          renderProfileView();
+          showToast(`تم تسجيل الدخول عبر ${email}`);
+        }
+      };
+
+      window.handleProfileAuthButton = function () {
+        if (state.currentUser.isLoggedIn) {
+          state.currentUser.isLoggedIn = false;
+          syncAccountChrome();
+          renderProfileView();
+          showToast("تم تسجيل الخروج");
+        } else {
+          openAuthModal("signup");
+        }
+      };
+
+      function syncAccountChrome() {
+        const pill = document.getElementById("topAccountBtn");
+        const label = document.getElementById("topAccountLabel");
+        if (!pill || !label) return;
+        if (state.currentUser.isLoggedIn) {
+          pill.classList.add("logged-in");
+          label.textContent = "@" + state.currentUser.username;
+        } else {
+          pill.classList.remove("logged-in");
+          label.textContent = "إنشاء حساب / دخول";
+        }
+      }
+
+      // ==================== STUDIO / CREATE COMPOSER ====================
+      window.selectStudioMode = function (mode) {
+        state.studio.mode = mode;
+        document.querySelectorAll(".mode-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mode === mode);
+        });
+        renderStudioFrame();
+      };
+
+      window.cycleStudioSound = function () {
+        state.studio.soundIndex = (state.studio.soundIndex + 1) % state.studio.sounds.length;
+        document.getElementById("studioSoundLabel").textContent = "إضافة صوت — " + state.studio.sounds[state.studio.soundIndex];
+      };
+
+      window.toggleStudioFlip = function () {
+        state.studio.flipped = !state.studio.flipped;
+        document.getElementById("toolFlip").classList.toggle("active-tool", state.studio.flipped);
+        renderStudioFrame();
+      };
+
+      window.cycleStudioSpeed = function () {
+        state.studio.speedIndex = (state.studio.speedIndex + 1) % state.studio.speeds.length;
+        const val = state.studio.speeds[state.studio.speedIndex];
+        document.getElementById("studioSpeedVal").textContent = val;
+        document.getElementById("toolSpeed").classList.add("active-tool");
+        showToast("سرعة الالتقاط: " + val);
+      };
+
+      window.cycleStudioFilter = function () {
+        state.studio.filterIndex = (state.studio.filterIndex + 1) % state.studio.filters.length;
+        const val = state.studio.filters[state.studio.filterIndex];
+        document.getElementById("studioFilterVal").textContent = val;
+        document.getElementById("toolFilter").classList.add("active-tool");
+        renderStudioFrame();
+      };
+
+      window.toggleStudioBeauty = function () {
+        state.studio.beauty = !state.studio.beauty;
+        document.getElementById("toolBeauty").classList.toggle("active-tool", state.studio.beauty);
+        showToast(state.studio.beauty ? "تم تفعيل التنقية" : "تم إيقاف التنقية");
+      };
+
+      window.cycleStudioTimer = function () {
+        state.studio.timerIndex = (state.studio.timerIndex + 1) % state.studio.timers.length;
+        const val = state.studio.timers[state.studio.timerIndex];
+        document.getElementById("studioTimerVal").textContent = val;
+        document.getElementById("toolTimer").classList.toggle("active-tool", state.studio.timerIndex > 0);
+      };
+
+      window.handleLocalMediaUpload = function (ev) {
+        const file = ev.target && ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        state.tempStudioUploadUrl = url;
+
+        const imgEl = document.getElementById("studioUploadedImg");
+        const vidEl = document.getElementById("studioUploadedVid");
+        const canvasEl = document.getElementById("studioCanvas");
+
+        if (file.type.startsWith("video/")) {
+          state.tempStudioUploadType = "video";
+          vidEl.src = url;
+          vidEl.style.display = "block";
+          imgEl.style.display = "none";
+          canvasEl.style.display = "none";
+        } else {
+          state.tempStudioUploadType = "image";
+          imgEl.src = url;
+          imgEl.style.display = "block";
+          vidEl.style.display = "none";
+          canvasEl.style.display = "none";
+        }
+
+        toggleStudioDetails(true);
+        showToast("تم تحميل الملف بنجاح");
+      };
+
+      window.triggerStudioCapture = function () {
+        state.tempStudioUploadUrl = "";
+        state.tempStudioUploadType = "";
+        document.getElementById("studioUploadedImg").style.display = "none";
+        document.getElementById("studioUploadedVid").style.display = "none";
+        document.getElementById("studioCanvas").style.display = "block";
+        renderStudioFrame();
+        toggleStudioDetails(true);
+        showToast(`تم التقاط لقطة (${state.studio.mode === "photo" ? "صور" : state.studio.mode})`);
+      };
+
+      window.toggleStudioDetails = function (open) {
+        const box = document.getElementById("studioDetailsBox");
+        const dock = document.getElementById("studioBottomDock");
+        if (!box || !dock) return;
+        box.classList.toggle("open", Boolean(open));
+        dock.style.display = open ? "none" : "flex";
+      };
+
+      window.publishNewPost = function () {
+        const caption = (document.getElementById("postCaptionInput").value || "").trim() || "منشور جديد عبر استوديو COCO.";
+        const rawTags = (document.getElementById("postTagsInput").value || "").trim();
+        const privacy = document.getElementById("postPrivacySelect").value || "الجميع";
+        const tags = rawTags
+          ? rawTags.split(/\s+/).map((t) => (t.startsWith("#") ? t : "#" + t))
+          : ["#COCO"];
+
+        const handle = state.currentUser.isLoggedIn ? state.currentUser.username : "coco_guest";
+        const name = state.currentUser.isLoggedIn ? state.currentUser.name : "زائر COCO";
+        const avatar = state.currentUser.avatar || AVATARS.me;
+
+        let slides = [
+          {
+            kind: "scene",
+            sceneType: state.studio.mode === "photo" ? "waves" : "orb",
+            accent: "#34D399",
+            label: state.studio.mode === "photo" ? "صورة COCO" : "فيديو COCO"
+          }
+        ];
+
+        if (state.tempStudioUploadUrl && state.tempStudioUploadType === "image") {
+          slides = [{ kind: "image", src: state.tempStudioUploadUrl }];
+        } else if (state.tempStudioUploadUrl && state.tempStudioUploadType === "video") {
+          slides = [{ kind: "video", src: state.tempStudioUploadUrl }];
+        }
+
+        const newPost = {
+          id: "p_" + Date.now(),
+          creatorHandle: handle,
+          creatorName: name,
+          creatorAvatar: avatar,
+          type: state.tempStudioUploadType === "image" || state.studio.mode === "photo" ? "carousel" : "video",
+          caption: caption,
+          tags: tags,
+          sound: state.studio.sounds[state.studio.soundIndex],
+          likes: 1,
+          liked: true,
+          comments: [],
+          shares: 0,
+          fromFollowing: true,
+          isMine: true,
+          privacy: privacy,
+          slides: slides
+        };
+
+        state.posts.unshift(newPost);
+        state.activities.unshift({
+          id: "a_" + Date.now(),
+          text: `نشرت منشوراً جديداً (${privacy}) على COCO.`,
+          time: "الآن"
+        });
+
+        document.getElementById("postCaptionInput").value = "";
+        document.getElementById("postTagsInput").value = "";
+        state.tempStudioUploadUrl = "";
+        state.tempStudioUploadType = "";
+        toggleStudioDetails(false);
+
+        renderFeedStream();
+        renderProfileView();
+        switchMainView("home");
+        showToast("تم نشر المنشور بنجاح");
+      };
+
+      function renderStudioFrame(tSec) {
+        const c = document.getElementById("studioCanvas");
+        if (!c) return;
+        drawSceneCanvas(c, "orb", "#34D399", "معاينة الكاميرا", tSec || 0, {
+          filter: state.studio.filters[state.studio.filterIndex],
+          flipped: state.studio.flipped
+        });
+      }
+
+      // ==================== PROFILE & EDIT PROFILE ====================
+      function renderProfileView() {
+        const u = state.currentUser;
+        document.getElementById("profileAvatarImg").src = u.avatar || AVATARS.me;
+        document.getElementById("profileNameText").textContent = u.name;
+        document.getElementById("profileHandleText").textContent = "@" + u.username;
+        document.getElementById("profileBioText").textContent = u.bio;
+
+        const totalLikes = state.posts
+          .filter((p) => p.isMine || p.creatorHandle === u.username)
+          .reduce((acc, p) => acc + p.likes, 0);
+
+        document.getElementById("statFollowing").textContent = state.followingHandles.length;
+        document.getElementById("statFollowers").textContent = u.isLoggedIn ? "148" : "42";
+        document.getElementById("statLikes").textContent = formatCompactCount(totalLikes || 120);
+        document.getElementById("authActionBtn").textContent = u.isLoggedIn ? "تسجيل الخروج" : "حساب / دخول";
+
+        renderProfileGrid();
+      }
+
+      window.switchProfileSubtab = function (tab) {
+        state.profileSubtab = tab === "saved" ? "saved" : "posts";
+        document.getElementById("subtabMyPosts").classList.toggle("active", state.profileSubtab === "posts");
+        document.getElementById("subtabSaved").classList.toggle("active", state.profileSubtab === "saved");
+        renderProfileGrid();
+      };
+
+      function renderProfileGrid() {
+        const grid = document.getElementById("profileGridContainer");
+        if (!grid) return;
+
+        const list =
+          state.profileSubtab === "saved"
+            ? state.posts.filter((p) => state.savedPostIds.includes(p.id))
+            : state.posts.filter((p) => p.isMine || p.creatorHandle === state.currentUser.username);
+
+        if (!list.length) {
+          grid.innerHTML = `<p style="grid-column:1/-1; font-size:13px; color:var(--text-secondary); text-align:center; padding:18px;">لا توجد عناصر هنا بعد.</p>`;
+          return;
+        }
+
+        grid.innerHTML = "";
+        list.forEach((p) => {
+          const tile = document.createElement("div");
+          tile.className = "post-thumb-tile";
+          const firstSlide = p.slides[0] || {};
+          if (firstSlide.kind === "image" && firstSlide.src) {
+            const img = document.createElement("img");
+            img.src = firstSlide.src;
+            img.alt = p.caption;
+            tile.appendChild(img);
+          } else {
+            const c = document.createElement("canvas");
+            c.width = 160;
+            c.height = 220;
+            drawSceneCanvas(c, firstSlide.sceneType || "orb", firstSlide.accent || "#10B981", firstSlide.label || "COCO", 0.5);
+            tile.appendChild(c);
+          }
+
+          const badge = document.createElement("span");
+          badge.className = "post-thumb-badge";
+          badge.textContent = p.type === "carousel" ? "صور" : "فيديو";
+          tile.appendChild(badge);
+
+          tile.onclick = () => switchMainView("home");
+          grid.appendChild(tile);
+        });
+      }
+
+      window.openEditProfileModal = function () {
+        const errBox = document.getElementById("editProfileErr");
+        errBox.className = "msg-box msg-err";
+        errBox.textContent = "";
+        state.tempEditedAvatar = "";
+
+        document.getElementById("editNameInput").value = state.currentUser.name;
+        document.getElementById("editUsernameInput").value = state.currentUser.username;
+        document.getElementById("editBioInput").value = state.currentUser.bio;
+        document.getElementById("editProfileModal").classList.add("open");
+      };
+
+      window.closeEditProfileModal = function () {
+        document.getElementById("editProfileModal").classList.remove("open");
+      };
+
+      window.handleEditAvatarFile = function (ev) {
+        const f = ev.target && ev.target.files && ev.target.files[0];
+        if (!f) return;
+        state.tempEditedAvatar = URL.createObjectURL(f);
+      };
+
+      window.saveProfileEdits = function () {
+        const errBox = document.getElementById("editProfileErr");
+        const newName = (document.getElementById("editNameInput").value || "").trim();
+        const unameEl = document.getElementById("editUsernameInput");
+        sanitizeUsernameField(unameEl);
+        const newUname = unameEl.value.trim();
+        const newBio = (document.getElementById("editBioInput").value || "").trim();
+
+        if (!newName) {
+          errBox.textContent = "يرجى إدخال الاسم الظاهر.";
+          errBox.classList.add("show");
+          return;
+        }
+        if (!USERNAME_REGEX.test(newUname)) {
+          errBox.textContent = "اسم المستخدم يجب أن يكون من 3 إلى 20 حرفاً (a-z, 0-9, _).";
+          errBox.classList.add("show");
+          return;
+        }
+
+        const oldUname = state.currentUser.username;
+        state.currentUser.name = newName;
+        state.currentUser.username = newUname;
+        state.currentUser.bio = newBio || "مستخدم على COCO.";
+        if (state.tempEditedAvatar) {
+          state.currentUser.avatar = state.tempEditedAvatar;
+        }
+
+        state.posts.forEach((p) => {
+          if (p.isMine || p.creatorHandle === oldUname) {
+            p.creatorHandle = newUname;
+            p.creatorName = newName;
+            p.creatorAvatar = state.currentUser.avatar;
+          }
+        });
+
+        closeEditProfileModal();
+        syncAccountChrome();
+        renderFeedStream();
+        renderProfileView();
+        showToast("تم حفظ تعديلات الملف الشخصي");
+      };
+
+      // ==================== FRIENDS & ACTIVITY ====================
+      function renderFriendsView() {
+        const container = document.getElementById("friendsListContainer");
+        if (!container) return;
+        const users = Object.values(state.registeredUsers);
+        document.getElementById("friendsCountLabel").textContent = `متابعون: ${state.followingHandles.length}`;
+
+        container.innerHTML = users
+          .map((u) => {
+            const isF = state.followingHandles.includes(u.username);
+            return `
+              <div class="glass-card friend-row">
+                <div class="friend-info" onclick="openCreatorModal('${u.username}')">
+                  <img class="avatar-sm" src="${u.avatar}" alt="${u.name}" />
+                  <div style="min-width:0;">
+                    <div class="friend-name">${escapeHtml(u.name)}</div>
+                    <div class="friend-handle">@${u.username}</div>
+                    <div class="friend-bio">${escapeHtml(u.bio)}</div>
+                  </div>
+                </div>
+                <button class="btn-ghost ${isF ? "active-follow" : ""}" type="button" onclick="toggleFollowCreator('${u.username}')">
+                  ${isF ? "متابَع ✓" : "متابعة"}
+                </button>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      function renderActivityView() {
+        const container = document.getElementById("activityListContainer");
+        if (!container) return;
+        container.innerHTML = state.activities
+          .map(
+            (a) => `
+            <div class="glass-card activity-item">
+              <span class="activity-dot"></span>
+              <div>
+                <div class="activity-text">${escapeHtml(a.text)}</div>
+                <div class="activity-time">${escapeHtml(a.time)}</div>
+              </div>
+            </div>
+          `
+          )
+          .join("");
+      }
+
+      window.clearActivity = function () {
+        renderActivityView();
+        showToast("النشاط محدّث");
+      };
+
+      // ==================== SEARCH & CREATOR MODAL ====================
+      window.openSearchModal = function () {
+        document.getElementById("searchQueryInput").value = "";
+        renderSearchResults();
+        document.getElementById("searchModal").classList.add("open");
+      };
+
+      window.closeSearchModal = function () {
+        document.getElementById("searchModal").classList.remove("open");
+      };
+
+      window.renderSearchResults = function () {
+        const q = (document.getElementById("searchQueryInput").value || "").trim().toLowerCase();
+        const box = document.getElementById("searchResultsContainer");
+        const matchedPosts = state.posts.filter(
+          (p) =>
+            !q ||
+            p.creatorHandle.toLowerCase().includes(q) ||
+            p.creatorName.toLowerCase().includes(q) ||
+            p.caption.toLowerCase().includes(q) ||
+            p.tags.some((t) => t.toLowerCase().includes(q))
+        );
+
+        if (!matchedPosts.length) {
+          box.innerHTML = `<p style="font-size:13px; color:var(--text-secondary); text-align:center; padding:14px;">لا توجد نتائج مطابقة.</p>`;
+          return;
+        }
+
+        box.innerHTML = matchedPosts
+          .map(
+            (p) => `
+            <div class="glass-card" style="cursor:pointer;" onclick="closeSearchModal(); switchMainView('home');">
+              <div style="font-size:12.5px; font-weight:800; color:var(--emerald-bright);">@${p.creatorHandle} • ${escapeHtml(p.creatorName)}</div>
+              <div style="font-size:13px; margin-top:4px;">${escapeHtml(p.caption)}</div>
+            </div>
+          `
+          )
+          .join("");
+      };
+
+      window.openCreatorModal = function (handle) {
+        const acc = state.registeredUsers[handle];
+        const titleEl = document.getElementById("creatorModalTitle");
+        const bodyEl = document.getElementById("creatorModalBody");
+        if (!acc) {
+          titleEl.textContent = "@" + handle;
+          bodyEl.innerHTML = `<p style="font-size:13px; color:var(--text-secondary);">حساب على منصة COCO.</p>`;
+          document.getElementById("creatorModal").classList.add("open");
+          return;
+        }
+        const isF = state.followingHandles.includes(acc.username);
+        titleEl.textContent = acc.name;
+        bodyEl.innerHTML = `
+          <div class="glass-card">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+              <img class="avatar-sm" src="${acc.avatar}" alt="${acc.name}" />
+              <div>
+                <div style="font-size:15px; font-weight:800;">${escapeHtml(acc.name)}</div>
+                <div style="font-size:12.5px; color:var(--emerald-bright); direction:ltr; text-align:right;">@${acc.username}</div>
+              </div>
+            </div>
+            <p style="font-size:13px; color:var(--text-secondary); margin-bottom:12px;">${escapeHtml(acc.bio)}</p>
+            <div class="stats-strip" style="margin-bottom:12px;">
+              <div class="stat-box"><div class="stat-num">${formatCompactCount(acc.followers)}</div><div class="stat-label">متابعون</div></div>
+              <div class="stat-box"><div class="stat-num">${formatCompactCount(acc.following)}</div><div class="stat-label">أتابع</div></div>
+              <div class="stat-box"><div class="stat-num">${formatCompactCount(acc.likes)}</div><div class="stat-label">إعجابات</div></div>
+            </div>
+            <button class="btn-emerald" style="width:100%;" type="button" onclick="toggleFollowCreator('${acc.username}'); openCreatorModal('${acc.username}');">
+              ${isF ? "متابَع ✓" : "متابعة"}
+            </button>
+          </div>
+        `;
+        document.getElementById("creatorModal").classList.add("open");
+      };
+
+      window.closeCreatorModal = function () {
+        document.getElementById("creatorModal").classList.remove("open");
+      };
+
+      // ==================== HELPERS & ANIMATION LOOP ====================
+      function formatCompactCount(n) {
+        const num = Number(n) || 0;
+        if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+        if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+        return String(num);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function startAnimationLoop() {
+        const start = performance.now();
+        function tick(now) {
+          const sec = (now - start) / 1000;
+          if (state.activeView === "home") {
+            const canvases = document.querySelectorAll("#feedStream canvas");
+            canvases.forEach((c) => {
+              const card = c.closest(".feed-card");
+              const pid = card ? card.dataset.postId : "";
+              if (!pausedPosts[pid]) {
+                drawSceneCanvas(c, c.dataset.sceneType, c.dataset.accent, c.dataset.label, sec);
+              }
+            });
+          } else if (state.activeView === "create") {
+            renderStudioFrame(sec);
+          }
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        try {
+          syncAccountChrome();
+          renderFeedStream();
+          renderFriendsView();
+          renderActivityView();
+          renderProfileView();
+          renderStudioFrame(0);
+          startAnimationLoop();
+        } catch (err) {
+          console.error("COCO preview init error:", err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
