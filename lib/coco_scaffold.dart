@@ -1,40 +1,6 @@
 import 'package:flutter/material.dart';
 import 'main.dart';
 
-void main() {
-  runApp(const CocoMainApp());
-}
-
-class CocoMainApp extends StatelessWidget {
-  const CocoMainApp({super.key});
-
-  static const Color emerald = Color(0xFF10B981);
-  static const Color darkBg = Color(0xFF07110E);
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'COCO',
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: darkBg,
-        colorScheme: const ColorScheme.dark(
-          primary: emerald,
-          secondary: emerald,
-          surface: darkBg,
-        ),
-      ),
-      builder: (context, child) {
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
-      home: const CocoHomeScaffold(),
-    );
-  }
-}
-
 class CocoHomeScaffold extends StatefulWidget {
   const CocoHomeScaffold({super.key});
 
@@ -43,6 +9,11 @@ class CocoHomeScaffold extends StatefulWidget {
 }
 
 class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
+  static const Color emerald = Color(0xFF10B981);
+  static const Color darkBg = Color(0xFF07110E);
+  static const Color cardBg = Color(0x2910B981);
+  static const Color cardBorder = Color(0x7310B981);
+
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
@@ -56,6 +27,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: darkBg,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -63,7 +35,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
             end: Alignment.bottomCenter,
             colors: [
               Color(0xFF0A261D),
-              CocoMainApp.darkBg,
+              darkBg,
             ],
           ),
         ),
@@ -80,7 +52,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
         },
         type: BottomNavigationBarType.fixed,
         backgroundColor: const Color(0xFF0B1914),
-        selectedItemColor: CocoMainApp.emerald,
+        selectedItemColor: emerald,
         unselectedItemColor: Colors.white60,
         items: const [
           BottomNavigationBarItem(
@@ -140,7 +112,7 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: CocoMainApp.emerald,
+            color: _CocoHomeScaffoldState.emerald,
           ),
         ),
         const SizedBox(height: 6),
@@ -154,17 +126,18 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0x2610B981),
+              color: _CocoHomeScaffoldState.cardBg,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: CocoMainApp.emerald.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
             ),
             child: Row(
               children: [
                 const CircleAvatar(
                   backgroundColor: Color(0xFF0A261D),
-                  child: Icon(Icons.person_rounded, color: CocoMainApp.emerald),
+                  child: Icon(
+                    Icons.person_rounded,
+                    color: _CocoHomeScaffoldState.emerald,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -196,7 +169,7 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
                     following[i] ? 'متابَع' : 'متابعة',
                     style: TextStyle(
                       color: following[i]
-                          ? CocoMainApp.emerald
+                          ? _CocoHomeScaffoldState.emerald
                           : Colors.white70,
                       fontWeight: FontWeight.bold,
                     ),
@@ -213,7 +186,7 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
 class _CocoActivityTab extends StatelessWidget {
   const _CocoActivityTab();
 
-  final List> items = const [
+  static const List> items = [
     {'title': 'أعجب @sam_edit بمنشورك القصير', 'time': 'منذ 5 دقائق'},
     {'title': 'بدأ @lina_v بمتابعتك', 'time': 'منذ 20 دقيقة'},
     {'title': 'تم حفظ مسودة المنشور بنجاح', 'time': 'اليوم'},
@@ -229,7 +202,7 @@ class _CocoActivityTab extends StatelessWidget {
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: CocoMainApp.emerald,
+            color: _CocoHomeScaffoldState.emerald,
           ),
         ),
         const SizedBox(height: 6),
@@ -243,17 +216,15 @@ class _CocoActivityTab extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0x2610B981),
+              color: _CocoHomeScaffoldState.cardBg,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: CocoMainApp.emerald.withValues(alpha: 0.4),
-              ),
+              border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.notifications_active_rounded,
-                  color: CocoMainApp.emerald,
+                  color: _CocoHomeScaffoldState.emerald,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -296,18 +267,16 @@ class _CocoProfileTab extends StatelessWidget {
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: CocoMainApp.emerald,
+            color: _CocoHomeScaffoldState.emerald,
           ),
         ),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0x2610B981),
+            color: _CocoHomeScaffoldState.cardBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: CocoMainApp.emerald.withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
           ),
           child: Column(
             children: [
@@ -317,7 +286,7 @@ class _CocoProfileTab extends StatelessWidget {
                 child: Icon(
                   Icons.person_rounded,
                   size: 38,
-                  color: CocoMainApp.emerald,
+                  color: _CocoHomeScaffoldState.emerald,
                 ),
               ),
               const SizedBox(height: 10),
@@ -326,7 +295,7 @@ class _CocoProfileTab extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: CocoMainApp.emerald,
+                  color: _CocoHomeScaffoldState.emerald,
                 ),
               ),
               const SizedBox(height: 4),
@@ -352,10 +321,13 @@ class _CocoProfileTab extends StatelessWidget {
                     ),
                   );
                 },
-                icon: const Icon(Icons.logout_rounded, color: CocoMainApp.emerald),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  color: _CocoHomeScaffoldState.emerald,
+                ),
                 label: const Text(
                   'تسجيل الخروج',
-                  style: TextStyle(color: CocoMainApp.emerald),
+                  style: TextStyle(color: _CocoHomeScaffoldState.emerald),
                 ),
               ),
             ],
@@ -365,15 +337,16 @@ class _CocoProfileTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0x2610B981),
+            color: _CocoHomeScaffoldState.cardBg,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: CocoMainApp.emerald.withValues(alpha: 0.35),
-            ),
+            border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
           ),
           child: const Row(
             children: [
-              Icon(Icons.bookmark_rounded, color: CocoMainApp.emerald),
+              Icon(
+                Icons.bookmark_rounded,
+                color: _CocoHomeScaffoldState.emerald,
+              ),
               SizedBox(width: 10),
               Text(
                 'المنشورات المحفوظة (معاينة محلية)',
@@ -402,7 +375,7 @@ class _ProfileStatItem extends StatelessWidget {
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: CocoMainApp.emerald,
+            color: _CocoHomeScaffoldState.emerald,
           ),
         ),
         const SizedBox(height: 2),
@@ -459,7 +432,7 @@ class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
-            color: CocoMainApp.emerald,
+            color: _CocoHomeScaffoldState.emerald,
           ),
         ),
         const SizedBox(height: 6),
@@ -471,11 +444,9 @@ class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: const Color(0x2610B981),
+            color: _CocoHomeScaffoldState.cardBg,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: CocoMainApp.emerald.withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -509,9 +480,7 @@ class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF0A1F18),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: CocoMainApp.emerald.withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -521,7 +490,7 @@ class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
                           ? Icons.videocam_rounded
                           : Icons.image_rounded,
                       size: 42,
-                      color: CocoMainApp.emerald,
+                      color: _CocoHomeScaffoldState.emerald,
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -554,7 +523,7 @@ class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
               ElevatedButton(
                 onPressed: _publishDraft,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: CocoMainApp.emerald,
+                  backgroundColor: _CocoHomeScaffoldState.emerald,
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
@@ -628,7 +597,7 @@ class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: CocoMainApp.emerald,
+                color: _CocoHomeScaffoldState.emerald,
               ),
             ),
             Row(
@@ -665,89 +634,5 @@ class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: const Color(0x2610B981),
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: CocoMainApp.emerald.withValues(alpha: 0.45),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  posts[i]['user']!,
-                  style: const TextStyle(
-                    color: CocoMainApp.emerald,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  height: 150,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0A1F18),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.play_circle_fill_rounded,
-                      size: 54,
-                      color: CocoMainApp.emerald,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  posts[i]['title']!,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  posts[i]['tag']!,
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        setState(() {
-                          likedPosts[i] = !likedPosts[i];
-                        });
-                      },
-                      icon: Icon(
-                        likedPosts[i]
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: likedPosts[i]
-                            ? CocoMainApp.emerald
-                            : Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    IconButton(
-                      onPressed: () {
-                        setState(() {
-                          feedNotice =
-                              'تمت مشاركة منشور ${posts[i]['user']}';
-                        });
-                      },
-                      icon: const Icon(
-                        Icons.share_outlined,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
+              color: _CocoHomeScaffoldState.cardBg,
+         
