@@ -47,17 +47,9 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
 
   final List<Widget> _pages = const [
     _CocoHomeFeedTab(),
-    _CocoSectionView(
-      title: 'الأصدقاء',
-      subtitle: 'متابعة الأصدقاء والتفاعلات',
-      icon: Icons.people_alt_rounded,
-    ),
+    _CocoFriendsTab(),
     _CocoCreatePostTab(),
-    _CocoSectionView(
-      title: 'النشاط',
-      subtitle: 'الإشعارات والتنبيهات الأخيرة',
-      icon: Icons.notifications_rounded,
-    ),
+    _CocoActivityTab(),
     _CocoProfileTab(),
   ];
 
@@ -118,6 +110,175 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CocoFriendsTab extends StatefulWidget {
+  const _CocoFriendsTab();
+
+  @override
+  State<_CocoFriendsTab> createState() => _CocoFriendsTabState();
+}
+
+class _CocoFriendsTabState extends State<_CocoFriendsTab> {
+  final List<bool> following = [true, false, true];
+
+  final List> friends = const [
+    {'handle': '@noor_clips', 'name': 'نور', 'note': 'نشر مقطع قصير قبل قليل'},
+    {'handle': '@sam_edit', 'name': 'سام', 'note': 'تفاعل مع منشورك الأخير'},
+    {'handle': '@lina_v', 'name': 'لينا', 'note': 'مبدعة محتوى قصير في COCO'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'الأصدقاء',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: CocoMainApp.emerald,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'قائمة الأصدقاء وحالة المتابعة المحلية',
+          style: TextStyle(color: Colors.white70),
+        ),
+        const SizedBox(height: 14),
+        for (int i = 0; i < friends.length; i++)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0x2610B981),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: CocoMainApp.emerald.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: Color(0xFF0A261D),
+                  child: Icon(Icons.person_rounded, color: CocoMainApp.emerald),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${friends[i]['name']} (${friends[i]['handle']})',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        friends[i]['note']!,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      following[i] = !following[i];
+                    });
+                  },
+                  child: Text(
+                    following[i] ? 'متابَع' : 'متابعة',
+                    style: TextStyle(
+                      color: following[i]
+                          ? CocoMainApp.emerald
+                          : Colors.white70,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CocoActivityTab extends StatelessWidget {
+  const _CocoActivityTab();
+
+  final List> items = const [
+    {'title': 'أعجب @sam_edit بمنشورك القصير', 'time': 'منذ 5 دقائق'},
+    {'title': 'بدأ @lina_v بمتابعتك', 'time': 'منذ 20 دقيقة'},
+    {'title': 'تم حفظ مسودة المنشور بنجاح', 'time': 'اليوم'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'النشاط',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+            color: CocoMainApp.emerald,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'آخر التفاعلات والتنبيهات في COCO',
+          style: TextStyle(color: Colors.white70),
+        ),
+        const SizedBox(height: 14),
+        for (final item in items)
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0x2610B981),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: CocoMainApp.emerald.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.notifications_active_rounded,
+                  color: CocoMainApp.emerald,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item['title']!,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item['time']!,
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -587,59 +748,6 @@ class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _CocoSectionView extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  const _CocoSectionView({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(maxWidth: 420),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0x2610B981),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: CocoMainApp.emerald.withValues(alpha: 0.45),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 48, color: CocoMainApp.emerald),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
