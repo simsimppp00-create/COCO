@@ -16,16 +16,16 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
 
   int _currentIndex = 0;
 
-  final List<Widget> _pages = const [
-    _CocoHomeFeedTab(),
-    _CocoFriendsTab(),
-    _CocoCreatePostTab(),
-    _CocoActivityTab(),
-    _CocoProfileTab(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final pages = [
+      const _CocoHomeFeedTab(),
+      const _CocoFriendsTab(),
+      const _CocoCreatePostTab(),
+      const _CocoActivityTab(),
+      const _CocoProfileTab(),
+    ];
+
     return Scaffold(
       backgroundColor: darkBg,
       body: Container(
@@ -40,7 +40,7 @@ class _CocoHomeScaffoldState extends State<CocoHomeScaffold> {
           ),
         ),
         child: SafeArea(
-          child: _pages[_currentIndex],
+          child: pages[_currentIndex],
         ),
       ),
       bottomNavigationBar: BottomNavigationBar(
@@ -94,9 +94,9 @@ class _CocoFriendsTab extends StatefulWidget {
 }
 
 class _CocoFriendsTabState extends State<_CocoFriendsTab> {
-  final List<bool> following = [true, false, true];
+  final following = [true, false, true];
 
-  final List> friends = const [
+  final friends = const [
     {'handle': '@noor_clips', 'name': 'نور', 'note': 'نشر مقطع قصير قبل قليل'},
     {'handle': '@sam_edit', 'name': 'سام', 'note': 'تفاعل مع منشورك الأخير'},
     {'handle': '@lina_v', 'name': 'لينا', 'note': 'مبدعة محتوى قصير في COCO'},
@@ -121,8 +121,9 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
           style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 14),
-        for (int i = 0; i < friends.length; i++)
+        for (var i = 0; i < friends.length; i++)
           Container(
+            key: ValueKey('friend_$i'),
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -150,7 +151,7 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        friends[i]['note']!,
+                        friends[i]['note'] ?? '',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
@@ -186,14 +187,14 @@ class _CocoFriendsTabState extends State<_CocoFriendsTab> {
 class _CocoActivityTab extends StatelessWidget {
   const _CocoActivityTab();
 
-  static const List> items = [
-    {'title': 'أعجب @sam_edit بمنشورك القصير', 'time': 'منذ 5 دقائق'},
-    {'title': 'بدأ @lina_v بمتابعتك', 'time': 'منذ 20 دقيقة'},
-    {'title': 'تم حفظ مسودة المنشور بنجاح', 'time': 'اليوم'},
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final items = [
+      {'title': 'أعجب @sam_edit بمنشورك القصير', 'time': 'منذ 5 دقائق'},
+      {'title': 'بدأ @lina_v بمتابعتك', 'time': 'منذ 20 دقيقة'},
+      {'title': 'تم حفظ مسودة المنشور بنجاح', 'time': 'اليوم'},
+    ];
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -211,8 +212,9 @@ class _CocoActivityTab extends StatelessWidget {
           style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 14),
-        for (final item in items)
+        for (var i = 0; i < items.length; i++)
           Container(
+            key: ValueKey('activity_$i'),
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -232,12 +234,12 @@ class _CocoActivityTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item['title']!,
+                        items[i]['title'] ?? '',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        item['time']!,
+                        items[i]['time'] ?? '',
                         style: const TextStyle(
                           color: Colors.white60,
                           fontSize: 12,
@@ -398,8 +400,8 @@ class _CocoCreatePostTab extends StatefulWidget {
 class _CocoCreatePostTabState extends State<_CocoCreatePostTab> {
   bool isVideoMode = true;
   String postStatus = '';
-  final TextEditingController captionController = TextEditingController();
-  final TextEditingController tagsController = TextEditingController();
+  final captionController = TextEditingController();
+  final tagsController = TextEditingController();
 
   @override
   void dispose() {
@@ -563,10 +565,10 @@ class _CocoHomeFeedTab extends StatefulWidget {
 
 class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
   int selectedFilter = 0;
-  final List<bool> likedPosts = [false, false, false];
+  final likedPosts = [false, false, false];
   String feedNotice = '';
 
-  final List> posts = const [
+  final posts = const [
     {
       'user': '@coco_creator',
       'title': 'لقطة قصيرة أولى في COCO',
@@ -629,10 +631,9 @@ class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
           ),
         ],
         const SizedBox(height: 14),
-        for (int i = 0; i < posts.length; i++) ...[
+        for (var i = 0; i < posts.length; i++)
           Container(
+            key: ValueKey('post_$i'),
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: _CocoHomeScaffoldState.cardBg,
-         
+       
