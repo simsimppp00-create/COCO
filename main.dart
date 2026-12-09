@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'coco_scaffold.dart';
 
 void main() {
   runApp(const CocoApp());
@@ -61,6 +62,14 @@ class _CocoAuthScreenState extends State<CocoAuthScreen> {
     super.dispose();
   }
 
+  void _openMainScaffold() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const CocoHomeScaffold(),
+      ),
+    );
+  }
+
   void _submit() {
     if (isRegisterMode) {
       final username = usernameController.text.trim();
@@ -86,9 +95,7 @@ class _CocoAuthScreenState extends State<CocoAuthScreen> {
         });
         return;
       }
-      setState(() {
-        statusMessage = 'تم التحقق من بيانات إنشاء الحساب لـ @$username';
-      });
+      _openMainScaffold();
     } else {
       final identifier = useUsernameLogin
           ? usernameController.text.trim()
@@ -114,9 +121,7 @@ class _CocoAuthScreenState extends State<CocoAuthScreen> {
         });
         return;
       }
-      setState(() {
-        statusMessage = 'تم التحقق من بيانات تسجيل الدخول';
-      });
+      _openMainScaffold();
     }
   }
 
