@@ -27,7 +27,9 @@ jobs:
       - name: Generate Android platform files if missing
         run: |
           if [ ! -d "android" ]; then
-            flutter create --platforms=android --org com.coco.app .
+            flutter create --platforms=android --org com.coco.app --project-name coco coco_tmp
+            cp -r coco_tmp/android ./android
+            rm -rf coco_tmp
           fi
 
       - name: Install dependencies
