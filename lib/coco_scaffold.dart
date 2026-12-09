@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'main.dart';
 
 class CocoHomeScaffold extends StatefulWidget {
   const CocoHomeScaffold({super.key});
@@ -319,16 +318,16 @@ class _CocoProfileTab extends StatelessWidget {
                 onPressed: () {
                   Navigator.of(context).pushReplacement(
                     MaterialPageRoute(
-                      builder: (_) => const CocoAuthScreen(),
+                      builder: (_) => const CocoHomeScaffold(),
                     ),
                   );
                 },
                 icon: const Icon(
-                  Icons.logout_rounded,
+                  Icons.refresh_rounded,
                   color: _CocoHomeScaffoldState.emerald,
                 ),
                 label: const Text(
-                  'تسجيل الخروج',
+                  'تحديث الجلسة',
                   style: TextStyle(color: _CocoHomeScaffoldState.emerald),
                 ),
               ),
@@ -636,4 +635,87 @@ class _CocoHomeFeedTabState extends State<_CocoHomeFeedTab> {
             key: ValueKey('post_$i'),
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.all(18),
-       
+            decoration: BoxDecoration(
+              color: _CocoHomeScaffoldState.cardBg,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: _CocoHomeScaffoldState.cardBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  posts[i]['user'] ?? '',
+                  style: const TextStyle(
+                    color: _CocoHomeScaffoldState.emerald,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 150,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0A1F18),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.play_circle_fill_rounded,
+                      size: 54,
+                      color: _CocoHomeScaffoldState.emerald,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  posts[i]['title'] ?? '',
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  posts[i]['tag'] ?? '',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          likedPosts[i] = !likedPosts[i];
+                        });
+                      },
+                      icon: Icon(
+                        likedPosts[i]
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: likedPosts[i]
+                            ? _CocoHomeScaffoldState.emerald
+                            : Colors.white70,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      onPressed: () {
+                        setState(() {
+                          feedNotice =
+                              'تمت مشاركة منشور ${posts[i]['user'] ?? ''}';
+                        });
+                      },
+                      icon: const Icon(
+                        Icons.share_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
