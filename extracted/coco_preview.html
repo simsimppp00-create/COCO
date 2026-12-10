@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COCO — معاينة تفاعلية لمقاطع الفيديو والصور</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --emerald-main: #10B981;
+      --emerald-bright: #34D399;
+      --emerald-deep: #064E3B;
+      --glass-surface: rgba(8, 26, 18, 0.76);
+      --glass-border: rgba(52, 211, 153, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      background-color: #030805;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .coco-stage-bg {
+      background:
+        radial-gradient(circle at 18% 15%, rgba(16, 185, 129, 0.18), transparent 45%),
+        radial-gradient(circle at 84% 82%, rgba(52, 211, 153, 0.12), transparent 45%),
+        #030805;
+    }
+
+    .emerald-glass {
+      background: var(--glass-surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+    }
+
+    .emerald-glass-pill {
+      background: rgba(16, 185, 129, 0.17);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .disc-spin {
+      animation: spinDisc 4.5s linear infinite;
+    }
+    .is-paused .disc-spin {
+      animation-play-state: paused;
+    }
+
+    @keyframes heartFloat {
+      0% { transform: translate(-50%, -50%) scale(0.25) rotate(-10deg); opacity: 0; }
+      30% { transform: translate(-50%, -60%) scale(1.22) rotate(5deg); opacity: 1; }
+      70% { transform: translate(-50%, -84%) scale(1.05) rotate(-3deg); opacity: 0.92; }
+      100% { transform: translate(-50%, -125%) scale(1.3) rotate(4deg); opacity: 0; }
+    }
+    .heart-burst-pop {
+      position: absolute;
+      pointer-events: none;
+      z-index: 45;
+      animation: heartFloat 0.85s cubic-bezier(0.17, 0.89, 0.32, 1.28) forwards;
+    }
+
+    .text-shadow-strong {
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.88);
+    }
+    .icon-shadow-strong {
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+    }
+
+    .coco-plus-box {
+      position: relative;
+      width: 46px;
+      height: 30px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #04150d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+      transition: transform 0.14s ease;
+    }
+    .coco-plus-box::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: #34D399;
+      transform: translateX(3.5px);
+      z-index: -1;
+    }
+    .coco-plus-box::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      background: #059669;
+      transform: translateX(-3.5px);
+      z-index: -2;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+    }
+    .coco-plus-trigger:active .coco-plus-box {
+      transform: scale(0.92);
+    }
+
+    .coco-bottom-nav.overlay-nav {
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.58) 70%, rgba(0, 0, 0, 0.08) 100%);
+      border-top-color: rgba(52, 211, 153, 0.15);
+    }
+    .coco-bottom-nav.solid-nav {
+      background-color: #000000;
+      border-top-color: rgba(52, 211, 153, 0.25);
+    }
+  </style>
+</head>
+<body class="coco-stage-bg flex items-center justify-center p-0 sm:p-4">
+
+  <div
+    id="cocoAppFrame"
+    style="display: flex; opacity: 1;"
+    class="relative w-full h-[100dvh] sm:w-[390px] sm:h-[844px] sm:max-h-[95vh] bg-black sm:rounded-[44px] sm:border-[3px] sm:border-emerald-400/35 sm:shadow-[0_24px_90px_rgba(16,185,129,0.24)] overflow-hidden flex-col"
+  >
+
+    <button
+      id="floatingAuthPill"
+      type="button"
+      onclick="openAuthSheet('signup')"
+      class="fixed sm:absolute top-3.5 right-3.5 z-40 px-3 py-1.5 rounded-full emerald-glass-pill text-[11px] font-extrabold text-emerald-300 hover:bg-emerald-500/25 hover:text-white transition cursor-pointer shadow-lg"
+    >
+      حسابات / دخول
+    </button>
+
+    <div
+      id="cocoToast"
+      class="pointer-events-none opacity-0 -translate-y-3 transition-all duration-200 absolute top-14 inset-x-5 z-50 emerald-glass rounded-full py-2 px-4 text-center text-xs font-extrabold text-emerald-300 shadow-xl"
+    >
+      تم التنفيذ
+    </div>
+
+    <main class="relative flex-1 w-full overflow-hidden">
+
+      <section id="viewHome" class="relative w-full h-full flex flex-col bg-black">
+        <header class="pointer-events-none absolute top-0 inset-x-0 z-30 pt-3.5 pb-4 px-4 flex items-center justify-between bg-gradient-to-b from-black/75 via-black/35 to-transparent">
+          <button
+            type="button"
+            onclick="openSearchSheet()"
+            aria-label="بحث"
+            class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-emerald-300 cursor-pointer icon-shadow-strong"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+          </button>
+
+          <nav class="pointer-events-auto flex items-center gap-6">
+            <button
+              id="tabFollowingBtn"
+              type="button"
+              onclick="setFeedTab('following')"
+              class="relative pb-1.5 text-[15px] font-bold text-white/65 hover:text-white transition cursor-pointer text-shadow-strong"
+            >
+              <span>أتابع</span>
+              <span id="tabFollowingLine" class="hidden absolute bottom-0 inset-x-1 h-[2.5px] rounded-full bg-emerald-400"></span>
+            </button>
+
+            <button
+              id="tabForYouBtn"
+              type="button"
+              onclick="setFeedTab('foryou')"
+              class="relative pb-1.5 text-[15px] font-extrabold text-white transition cursor-pointer text-shadow-strong"
+            >
+              <span>لك</span>
+              <span id="tabForYouLine" class="absolute bottom-0 inset-x-1 h-[2.5px] rounded-full bg-emerald-400"></span>
+            </button>
+          </nav>
+
+          <div class="w-20"></div>
+        </header>
+
+        <div
+          id="feedScrollList"
+          class="w-full h-full overflow-y-scroll snap-y snap-mandatory no-scrollbar"
+        ></div>
+      </section>
+
+      <section id="viewFriends" class="hidden w-full h-full bg-[#040c08] flex flex-col overflow-hidden">
+        <header class="px-4 pt-4 pb-3 border-b border-emerald-500/20 emerald-glass flex items-center justify-between">
+          <h1 class="text-base font-black text-white">الأصدقاء والمجتمع</h1>
+          <span class="text-[11px] font-extrabold text-emerald-300">COCO</span>
+        </header>
+
+        <div class="p-3.5 space-y-3 overflow-y-auto no-scrollbar flex-1">
+          <div class="flex items-center gap-2 rounded-2xl bg-zinc-900/90 border border-emerald-500/25 px-3.5 py-2.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+            </svg>
+            <input
+              id="friendsSearchInput"
+              type="text"
+              oninput="renderFriendsGrid(this.value)"
+              placeholder="ابحث عن صديق أو @يوزر أو وسوم..."
+              class="w-full bg-transparent text-xs text-white placeholder:text-zinc-400 focus:outline-none"
+            />
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="applyFriendsFilter('')" class="px-3 py-1 rounded-full bg-emerald-500 text-black text-[11px] font-extrabold cursor-pointer shrink-0">الكل</button>
+            <button type="button" onclick="applyFriendsFilter('#تصوير')" class="px-3 py-1 rounded-full emerald-glass-pill text-[11px] font-bold text-emerald-200 cursor-pointer shrink-0">#تصوير</button>
+            <button type="button" onclick="applyFriendsFilter('#إبداع')" class="px-3 py-1 rounded-full emerald-glass-pill text-[11px] font-bold text-emerald-200 cursor-pointer shrink-0">#إبداع</button>
+            <button type="button" onclick="applyFriendsFilter('#معمار')" class="px-3 py-1 rounded-full emerald-glass-pill text-[11px] font-bold text-emerald-200 cursor-pointer shrink-0">#معمار</button>
+          </div>
+
+          <div id="friendsGrid" class="grid grid-cols-2 gap-2.5 pb-4"></div>
+        </div>
+      </section>
+
+      <section id="viewActivity" class="hidden w-full h-full bg-[#040c08] flex flex-col overflow-hidden">
+        <header class="px-4 pt-4 pb-3 border-b border-emerald-500/20 emerald-glass flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-black text-white">النشاط</h1>
+            <span id="activityBadgePill" class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-[10px] font-extrabold text-emerald-300">
+              3 جديد
+            </span>
+          </div>
+          <button type="button" onclick="markActivitiesRead()" class="text-[11px] font-bold text-emerald-300 hover:text-emerald-200 cursor-pointer">
+            تحديد الكل كمقروء
+          </button>
+        </header>
+
+        <div class="px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-emerald-500/10">
+          <button id="actFilterAll" type="button" onclick="setActivityFilter('all')" class="px-3 py-1 rounded-full bg-emerald-500 text-black text-[11px] font-extrabold cursor-pointer shrink-0">الكل</button>
+          <button id="actFilterLike" type="button" onclick="setActivityFilter('like')" class="px-3 py-1 rounded-full bg-zinc-900 border border-emerald-500/20 text-[11px] font-bold text-zinc-300 cursor-pointer shrink-0">إعجابات</button>
+          <button id="actFilterComment" type="button" onclick="setActivityFilter('comment')" class="px-3 py-1 rounded-full bg-zinc-900 border border-emerald-500/20 text-[11px] font-bold text-zinc-300 cursor-pointer shrink-0">تعليقات</button>
+          <button id="actFilterFollow" type="button" onclick="setActivityFilter('follow')" class="px-3 py-1 rounded-full bg-zinc-900 border border-emerald-500/20 text-[11px] font-bold text-zinc-300 cursor-pointer shrink-0">متابعون</button>
+        </div>
+
+        <div id="activityListBox" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2.5"></div>
+      </section>
+
+      <section id="viewProfile" class="hidden w-full h-full bg-[#040c08] flex flex-col overflow-hidden">
+        <header class="px-4 pt-4 pb-3 border-b border-emerald-500/20 emerald-glass flex items-center justify-between">
+          <button type="button" onclick="openAuthSheet('signup')" class="px-2.5 py-1 rounded-full emerald-glass-pill text-[11px] font-extrabold text-emerald-300 cursor-pointer">
+            الحسابات
+          </button>
+          <h1 id="profileTopName" class="text-sm font-black text-white">COCO Creator</h1>
+          <button type="button" onclick="openEditProfileSheet()" class="text-xs font-extrabold text-emerald-300 hover:text-emerald-200 cursor-pointer">
+            تعديل
+          </button>
+        </header>
+
+        <div class="flex-1 overflow-y-auto no-scrollbar">
+          <div class="px-5 pt-5 pb-4 flex flex-col items-center text-center">
+            <button
+              type="button"
+              onclick="openEditProfileSheet()"
+              class="w-20 h-20 rounded-full p-[2.5px] bg-gradient-to-tr from-emerald-500 via-emerald-300 to-teal-500 shadow-lg mb-2.5 cursor-pointer"
+              aria-label="تعديل الصورة الشخصية"
+            >
+              <div id="profileAvatarInner" class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-2xl font-black text-emerald-400 overflow-hidden">
+                C
+              </div>
+            </button>
+
+            <button type="button" onclick="openEditProfileSheet()" class="text-base font-black text-white hover:text-emerald-300 cursor-pointer">
+              <span id="profileDisplayNameText">COCO Creator</span>
+            </button>
+
+            <div class="mt-1 flex items-center gap-2">
+              <span id="profileHandleBadge" dir="ltr" class="px-2.5 py-0.5 rounded-full emerald-glass-pill text-xs font-extrabold text-emerald-300">
+                @coco_official
+              </span>
+              <button
+                type="button"
+                onclick="copyTextValue(document.getElementById('profileHandleBadge').textContent)"
+                class="text-[11px] font-bold text-zinc-400 hover:text-emerald-300 cursor-pointer"
+              >
+                نسخ
+              </button>
+            </div>
+
+            <div class="mt-4 grid grid-cols-3 w-full max-w-[270px] text-center border-y border-emerald-500/15 py-2.5">
+              <div>
+                <div id="profileFollowingStat" class="text-sm font-black text-white">148</div>
+                <div class="text-[11px] text-zinc-400">أتابع</div>
+              </div>
+              <div>
+                <div class="text-sm font-black text-white">12.4K</div>
+                <div class="text-[11px] text-zinc-400">متابعون</div>
+              </div>
+              <div>
+                <div class="text-sm font-black text-emerald-300">285K</div>
+                <div class="text-[11px] text-zinc-400">إعجابات</div>
+              </div>
+            </div>
+
+            <div class="mt-3.5 flex items-center gap-2 w-full max-w-[280px]">
+              <button
+                type="button"
+                onclick="openEditProfileSheet()"
+                class="flex-1 py-2.5 rounded-xl emerald-glass-pill text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25 transition cursor-pointer"
+              >
+                تعديل الملف الشخصي
+              </button>
+              <button
+                type="button"
+                onclick="openComposerSheet()"
+                class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black transition cursor-pointer"
+              >
+                + نشر
+              </button>
+            </div>
+
+            <p id="profileBioText" class="mt-3 text-xs text-zinc-300 leading-relaxed max-w-[290px]">
+              مقاطع قصيرة وسلاسل صور بإضاءة زمردية على COCO ✨
+            </p>
+          </div>
+
+          <div class="grid grid-cols-3 border-t border-emerald-500/20 text-xs font-extrabold">
+            <button id="pTabPosts" type="button" onclick="setProfileTab('posts')" class="py-2.5 border-b-2 border-emerald-400 text-white cursor-pointer">
+              منشوراتي
+            </button>
+            <button id="pTabSaved" type="button" onclick="setProfileTab('saved')" class="py-2.5 border-b-2 border-transparent text-zinc-500 hover:text-zinc-300 cursor-pointer">
+              المحفوظات
+            </button>
+            <button id="pTabLiked" type="button" onclick="setProfileTab('liked')" class="py-2.5 border-b-2 border-transparent text-zinc-500 hover:text-zinc-300 cursor-pointer">
+              الإعجابات
+            </button>
+          </div>
+
+          <div id="profileGridContainer" class="grid grid-cols-3 gap-0.5 p-0.5 pb-6"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <nav
+      id="cocoBottomNav"
+      aria-label="التنقل السفلي"
+      class="coco-bottom-nav overlay-nav relative z-30 w-full h-[58px] border-t flex items-center justify-around px-1 shrink-0"
+    >
+      <button
+        id="navBtnHome"
+        type="button"
+        onclick="switchMainView('home')"
+        class="flex flex-col items-center justify-center gap-0.5 py-1 px-2 text-white cursor-pointer transition"
+      >
+        <span id="navIconHome"></span>
+        <span class="text-[10px] leading-none font-extrabold">الرئيسية</span>
+      </button>
+
+      <button
+        id="navBtnFriends"
+        type="button"
+        onclick="switchMainView('friends')"
+        class="flex flex-col items-center justify-center gap-0.5 py-1 px-2 text-white/65 hover:text-white cursor-pointer transition"
+      >
+        <span id="navIconFriends"></span>
+        <span class="text-[10px] leading-none font-bold">الأصدقاء</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="openComposerSheet()"
+        aria-label="إنشاء منشور"
+        class="coco-plus-trigger flex flex-col items-center justify-center px-2 cursor-pointer"
+      >
+        <span class="coco-plus-box">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+      </button>
+
+      <button
+        id="navBtnActivity"
+        type="button"
+        onclick="switchMainView('activity')"
+        class="relative flex flex-col items-center justify-center gap-0.5 py-1 px-2 text-white/65 hover:text-white cursor-pointer transition"
+      >
+        <span id="navIconActivity"></span>
+        <span class="text-[10px] leading-none font-bold">النشاط</span>
+        <span id="navActivityDot" class="hidden absolute top-1 right-3 w-2 h-2 rounded-full bg-emerald-400"></span>
+      </button>
+
+      <button
+        id="navBtnProfile"
+        type="button"
+        onclick="switchMainView('profile')"
+        class="flex flex-col items-center justify-center gap-0.5 py-1 px-2 text-white/65 hover:text-white cursor-pointer transition"
+      >
+        <span id="navIconProfile"></span>
+        <span class="text-[10px] leading-none font-bold">الملف الشخصي</span>
+      </button>
+    </nav>
+
+    <div id="authSheet" class="hidden absolute inset-0 z-50 bg-[#030a06]/95 backdrop-blur-xl flex flex-col justify-center px-5">
+      <div class="pointer-events-none absolute -top-16 -right-16 w-60 h-60 rounded-full bg-emerald-500/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-16 -left-16 w-60 h-60 rounded-full bg-emerald-300/15 blur-3xl"></div>
+
+      <div class="relative emerald-glass rounded-3xl p-5 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="closeAuthSheet()" class="text-xs font-bold text-zinc-400 hover:text-white cursor-pointer">✕ إغلاق</button>
+          <span class="text-2xl font-black tracking-[0.2em] text-emerald-400">COCO</span>
+          <span class="w-10"></span>
+        </div>
+
+        <div id="authCreateView" class="space-y-3">
+          <div class="text-center space-y-0.5">
+            <h2 class="text-sm font-black text-white">إنشاء حساب</h2>
+            <p id="createStepLabel" class="text-[11px] font-bold text-emerald-300">
+              الخطوة 1 من 3: البريد الإلكتروني ورمز التحقق
+            </p>
+          </div>
+
+          <form onsubmit="submitCreateAccountStep(event)" class="space-y-3">
+            <div id="createEmailBlock">
+              <label for="createEmailInput" class="block text-[11px] font-extrabold text-emerald-300 px-1 mb-1">
+                البريد الإلكتروني
+              </label>
+              <input
+                id="createEmailInput"
+                type="email"
+                placeholder="name@example.com"
+                class="w-full rounded-2xl bg-black/60 border border-emerald-400/25 focus:border-emerald-400 focus:outline-none px-4 py-3 text-xs font-semibold text-white placeholder:text-zinc-500"
+              />
+            </div>
+
+            <div id="createOtpBlock" class="hidden space-y-1.5">
+              <div id="createOtpNotice" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-400/35 text-[11px] font-bold text-emerald-200 text-center">
+                تم إرسال رمز التحقق إلى بريدك
+              </div>
+              <input
+                id="createOtpInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="رمز التحقق (مثال: 123456)"
+                class="w-full rounded-2xl bg-black/65 border border-emerald-400/40 focus:border-emerald-300 focus:outline-none px-4 py-3 text-center text-base font-black tracking-[0.35em] text-emerald-300 placeholder:text-xs placeholder:tracking-normal"
+              />
+              <div class="flex justify-end px-1">
+                <button type="button" onclick="resendCreateOtp()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 cursor-pointer">
+                  إعادة إرسال الرمز
+                </button>
+              </div>
+            </div>
+
+            <div id="createProfileBlock" class="hidden space-y-2.5">
+              <div>
+                <label for="createUsernameInput" class="block text-[11px] font-extrabold text-emerald-300 px-1 mb-1">
+                  اسم المستخدم (@username — 3 أحرف فأكثر)
+                </label>
+                <div class="relative flex items-center">
+                  <span dir="ltr" class="absolute left-3.5 text-sm font-black text-emerald-400">@</span>
+                  <input
+                    id="createUsernameInput"
+                    type="text"
+                    dir="ltr"
+                    maxlength="20"
+                    oninput="onCreateUsernameInput(this.value)"
+                    placeholder="your_username"
+                    class="w-full rounded-2xl bg-black/65 border border-emerald-400/35 focus:border-emerald-300 focus:outline-none pl-8 pr-4 py-2.5 text-xs font-extrabold text-white placeholder:text-zinc-500"
+                  />
+                </div>
+                <div id="createUsernameHint" class="mt-1 px-1 text-[11px] font-bold text-emerald-300">
+                  الحد الأدنى 3 أحرف (a-z, 0-9, _)
+                </div>
+              </div>
+
+              <div>
+                <label for="createDisplayNameInput" class="block text-[11px] font-extrabold text-emerald-300 px-1 mb-1">
+                  الاسم الظاهر
+                </label>
+                <input
+                  id="createDisplayNameInput"
+                  type="text"
+                  maxlength="30"
+                  placeholder="الاسم الظاهر في ملفك الشخصي"
+                  class="w-full rounded-2xl bg-black/65 border border-emerald-400/25 focus:border-emerald-300 focus:outline-none px-4 py-2.5 text-xs font-bold text-white placeholder:text-zinc-500"
+                />
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                id="createActionBtn"
+                type="submit"
+                class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs shadow-lg shadow-emerald-500/25 cursor-pointer transition"
+              >
+                إرسال رمز التحقق
+              </button>
+              <button
+                id="createResetBtn"
+                type="button"
+                onclick="resetCreateAccountFlow()"
+                class="hidden px-3 py-3 rounded-2xl bg-zinc-900 border border-emerald-500/25 text-xs font-bold text-zinc-300 hover:text-white cursor-pointer"
+              >
+                إعادة
+              </button>
+            </div>
+          </form>
+
+          <div class="pt-3 border-t border-emerald-500/20 flex items-center justify-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onclick="showSignInView()"
+              class="font-black text-emerald-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer"
+            >
+              هل لديك حساب؟
+            </button>
+          </div>
+        </div>
+
+        <div id="authSignInView" class="hidden space-y-3.5">
+          <div class="flex items-center justify-between">
+            <button
+              type="button"
+              onclick="showCreateAccountView()"
+              class="text-xs font-extrabold text-emerald-300 hover:text-emerald-200 cursor-pointer"
+            >
+              ← إنشاء حساب
+            </button>
+            <h2 class="text-sm font-black text-white">تسجيل الدخول</h2>
+            <span class="w-12"></span>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span class="text-[10px] text-zinc-400 font-bold">حسابات جاهزة:</span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="fillDemoAccount('coco_star')"
+                class="px-2.5 py-1 rounded-full emerald-glass-pill text-[10px] font-extrabold text-emerald-300 cursor-pointer"
+              >
+                @coco_star
+              </button>
+              <button
+                type="button"
+                onclick="fillDemoAccount('nour_dev')"
+                class="px-2.5 py-1 rounded-full emerald-glass-pill text-[10px] font-extrabold text-emerald-300 cursor-pointer"
+              >
+                @nour_dev
+              </button>
+            </div>
+          </div>
+
+          <form onsubmit="submitUsernameLogin(event)" class="p-3.5 rounded-2xl bg-black/60 border border-emerald-500/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-emerald-300">اليوزر + الرمز</span>
+              <span class="text-[10px] text-zinc-400">3 أحرف فأكثر</span>
+            </div>
+
+            <div class="relative flex items-center">
+              <span dir="ltr" class="absolute left-3.5 text-sm font-black text-emerald-400">@</span>
+              <input
+                id="signInUserInput"
+                type="text"
+                dir="ltr"
+                maxlength="20"
+                oninput="onSignInUserInput(this.value)"
+                placeholder="coco_star"
+                class="w-full rounded-xl bg-zinc-950 border border-emerald-400/25 focus:border-emerald-400 focus:outline-none pl-8 pr-3.5 py-2.5 text-xs font-extrabold text-white placeholder:text-zinc-500"
+              />
+            </div>
+            <div id="signInUserStatus" class="text-[10px] font-bold text-zinc-400 px-0.5">
+              أدخل اسم المستخدم (3 أحرف على الأقل) والرمز
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input
+                id="signInUserCodeInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="خانة الرمز (مثال: 123456)"
+                class="flex-1 rounded-xl bg-zinc-950 border border-emerald-400/25 focus:border-emerald-400 focus:outline-none px-3 py-2.5 text-xs font-black text-emerald-300 placeholder:text-zinc-500"
+              />
+              <button
+                type="button"
+                onclick="sendSignInUserOtp()"
+                class="px-3 py-2.5 rounded-xl emerald-glass-pill text-[11px] font-extrabold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer shrink-0"
+              >
+                إرسال رمز
+              </button>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs cursor-pointer transition"
+            >
+              دخول باليوزر والرمز
+            </button>
+          </form>
+
+          <form onsubmit="submitEmailLogin(event)" class="p-3.5 rounded-2xl bg-black/60 border border-emerald-500/25 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-emerald-300">البريد + الرمز</span>
+              <button
+                type="button"
+                onclick="triggerForgotCodeReset()"
+                class="text-[11px] font-extrabold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 cursor-pointer"
+              >
+                نسيت رمز
+              </button>
+            </div>
+
+            <input
+              id="signInEmailInput"
+              type="email"
+              placeholder="البريد الإلكتروني (مثال: star@coco.app)"
+              class="w-full rounded-xl bg-zinc-950 border border-emerald-400/25 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-xs font-semibold text-white placeholder:text-zinc-500"
+            />
+
+            <div class="flex items-center gap-2">
+              <input
+                id="signInEmailCodeInput"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                placeholder="خانة الرمز (مثال: 123456)"
+                class="flex-1 rounded-xl bg-zinc-950 border border-emerald-400/25 focus:border-emerald-400 focus:outline-none px-3 py-2.5 text-xs font-black text-emerald-300 placeholder:text-zinc-500"
+              />
+              <button
+                type="button"
+                onclick="sendSignInEmailOtp()"
+                class="px-3 py-2.5 rounded-xl emerald-glass-pill text-[11px] font-extrabold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer shrink-0"
+              >
+                إرسال رمز
+              </button>
+            </div>
+
+            <div id="signInResetBanner" class="hidden px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-400/35 text-[11px] font-bold text-emerald-200"></div>
+
+            <button
+              type="submit"
+              class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs cursor-pointer transition"
+            >
+              دخول بالبريد والرمز
+            </button>
+          </form>
+
+          <div class="pt-1 flex items-center justify-center gap-1.5 text-xs">
+            <span class="text-zinc-400">ليس لديك حساب؟</span>
+            <button
+              type="button"
+              onclick="showCreateAccountView()"
+              class="font-black text-emerald-400 hover:text-emerald-300 underline underline-offset-4 cursor-pointer"
+            >
+              إنشاء حساب
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="composerSheet" class="hidden absolute inset-0 z-50 bg-black flex flex-col">
+      <div id="composerStudioView" class="relative flex-1 bg-gradient-to-b from-[#07291b] via-[#04140d] to-black overflow-hidden flex flex-col justify-between p-4">
+        <div id="composerTintOverlay" class="pointer-events-none absolute inset-0 transition-all duration-300"></div>
+
+        <div class="relative z-20 flex items-center justify-between">
+          <button
+            type="button"
+            onclick="closeComposerSheet()"
+            class="w-9 h-9 rounded-full emerald-glass-pill flex items-center justify-center text-white text-sm font-black cursor-pointer"
+          >
+            ✕
+          </button>
+
+          <button
+            type="button"
+            onclick="cycleSoundOption()"
+            class="px-3.5 py-1.5 rounded-full emerald-glass-pill flex items-center gap-1.5 text-xs font-extrabold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+          >
+            <span>♫</span>
+            <span id="composerSoundText">إضافة صوت</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="goToPublishDetails()"
+            class="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer"
+          >
+            التالي
+          </button>
+        </div>
+
+        <div class="relative z-20 self-start my-auto flex flex-col gap-3">
+          <button type="button" onclick="toggleCameraLens()" class="flex flex-col items-center gap-0.5 text-white/90 hover:text-emerald-300 cursor-pointer">
+            <span class="w-9 h-9 rounded-full bg-black/50 border border-emerald-400/25 flex items-center justify-center text-xs font-black">🔄</span>
+            <span class="text-[10px] font-bold text-shadow-strong">قلب</span>
+          </button>
+
+          <button type="button" onclick="cycleRecordSpeed()" class="flex flex-col items-center gap-0.5 text-white/90 hover:text-emerald-300 cursor-pointer">
+            <span id="studioSpeedPill" class="w-9 h-9 rounded-full bg-black/50 border border-emerald-400/25 flex items-center justify-center text-[11px] font-black text-emerald-300">1x</span>
+            <span class="text-[10px] font-bold text-shadow-strong">السرعة</span>
+          </button>
+
+          <button type="button" onclick="cycleStudioPresetFilter()" class="flex flex-col items-center gap-0.5 text-white/90 hover:text-emerald-300 cursor-pointer">
+            <span class="w-9 h-9 rounded-full bg-black/50 border border-emerald-400/25 flex items-center justify-center text-xs">✨</span>
+            <span id="studioFilterLabel" class="text-[10px] font-bold text-shadow-strong">فلاتر</span>
+          </button>
+
+          <button type="button" onclick="toggleBeautyMode()" class="flex flex-col items-center gap-0.5 text-white/90 hover:text-emerald-300 cursor-pointer">
+            <span id="studioBeautyPill" class="w-9 h-9 rounded-full bg-black/50 border border-emerald-400/35 flex items-center justify-center text-xs">🌿</span>
+            <span class="text-[10px] font-bold text-shadow-strong">تجميل</span>
+          </button>
+
+          <button type="button" onclick="cycleCountdownTimer()" class="flex flex-col items-center gap-0.5 text-white/90 hover:text-emerald-300 cursor-pointer">
+            <span id="studioTimerPill" class="w-9 h-9 rounded-full bg-black/50 border border-emerald-400/25 flex items-center justify-center text-[11px] font-black">0s</span>
+            <span class="text-[10px] font-bold text-shadow-strong">مؤقت</span>
+          </button>
+        </div>
+
+        <div class="relative z-10 mx-auto my-2 w-full max-w-[245px] aspect-[3/4] rounded-3xl emerald-glass overflow-hidden flex items-center justify-center shadow-2xl">
+          <canvas id="studioPreviewCanvas" width="360" height="480" class="w-full h-full object-cover"></canvas>
+          <div id="studioUploadedMediaBox" class="hidden absolute inset-0 bg-black flex items-center justify-center"></div>
+        </div>
+
+        <div class="relative z-20 space-y-3 pt-1">
+          <div class="flex items-center justify-center gap-4 text-xs font-extrabold">
+            <button id="mode60Btn" type="button" onclick="setCaptureMode('video60')" class="text-emerald-300 underline underline-offset-4 cursor-pointer">فيديو 60ث</button>
+            <button id="mode15Btn" type="button" onclick="setCaptureMode('video15')" class="text-white/65 hover:text-white cursor-pointer">فيديو 15ث</button>
+            <button id="modePhotoBtn" type="button" onclick="setCaptureMode('photo')" class="text-white/65 hover:text-white cursor-pointer">صور</button>
+          </div>
+
+          <div class="flex items-center justify-around px-4 pb-1">
+            <label for="studioFilePicker" class="flex flex-col items-center gap-1 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl emerald-glass-pill flex items-center justify-center text-emerald-300 group-hover:scale-105 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+              </div>
+              <span class="text-[10px] font-bold text-white text-shadow-strong">تحميل</span>
+            </label>
+            <input id="studioFilePicker" type="file" accept="video/*,image/*" multiple onchange="onStudioFilesSelected(event)" class="hidden" />
+
+            <button
+              type="button"
+              onclick="captureAndContinue()"
+              aria-label="التقاط"
+              class="w-[68px] h-[68px] rounded-full border-4 border-white/85 p-1 flex items-center justify-center active:scale-90 transition cursor-pointer shadow-[0_0_24px_rgba(16,185,129,0.45)]"
+            >
+              <span class="w-full h-full rounded-full bg-emerald-500 hover:bg-emerald-400 flex items-center justify-center text-black font-black text-xs">
+                التقاط
+              </span>
+            </button>
+
+            <button type="button" onclick="goToPublishDetails()" class="flex flex-col items-center gap-1 cursor-pointer group">
+              <div class="w-11 h-11 rounded-xl bg-zinc-900/90 border border-emerald-500/25 flex items-center justify-center text-xs font-extrabold text-emerald-300 group-hover:scale-105 transition">
+                ✎
+              </div>
+              <span class="text-[10px] font-bold text-white text-shadow-strong">الوصف</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="composerDetailsView" class="hidden flex-1 bg-[#040c08] flex flex-col justify-between p-4 overflow-y-auto no-scrollbar">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-emerald-500/20">
+            <button type="button" onclick="backToComposerStudio()" class="text-xs font-bold text-emerald-300 cursor-pointer">← رجوع</button>
+            <span class="text-sm font-black text-white">تفاصيل المنشور</span>
+            <button type="button" onclick="closeComposerSheet()" class="text-xs font-bold text-zinc-400 cursor-pointer">إلغاء</button>
+          </div>
+
+          <div class="emerald-glass rounded-2xl p-3.5 space-y-2.5">
+            <textarea
+              id="publishCaptionInput"
+              rows="3"
+              placeholder="اكتب وصفاً لمنشورك وأضف #وسوم..."
+              class="w-full bg-black/55 border border-emerald-500/20 focus:border-emerald-400 focus:outline-none rounded-xl p-2.5 text-xs text-white placeholder:text-zinc-500 resize-none"
+            ></textarea>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="insertHashtag('#COCO')" class="px-2 py-0.5 rounded-md emerald-glass-pill text-[10px] font-bold text-emerald-300 cursor-pointer">#COCO</button>
+              <button type="button" onclick="insertHashtag('#تصوير')" class="px-2 py-0.5 rounded-md emerald-glass-pill text-[10px] font-bold text-emerald-300 cursor-pointer">#تصوير</button>
+              <button type="button" onclick="insertHashtag('#إبداع')" class="px-2 py-0.5 rounded-md emerald-glass-pill text-[10px] font-bold text-emerald-300 cursor-pointer">#إبداع</button>
+              <button type="button" onclick="insertHashtag('#معمار')" class="px-2 py-0.5 rounded-md emerald-glass-pill text-[10px] font-bold text-emerald-300 cursor-pointer">#معمار</button>
+            </div>
+          </div>
+
+          <div class="emerald-glass rounded-2xl p-3.5 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-300">الخصوصية</span>
+            <select id="publishPrivacySelect" class="bg-black/65 border border-emerald-500/30 rounded-xl px-3 py-1.5 text-xs font-bold text-white focus:outline-none">
+              <option value="الجميع">الجميع</option>
+              <option value="المتابعون">المتابعون</option>
+              <option value="خاص">خاص</option>
+            </select>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="publishNewPost()"
+          class="w-full mt-4 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm shadow-lg shadow-emerald-500/25 cursor-pointer"
+        >
+          نشر
+        </button>
+      </div>
+    </div>
+
+    <div id="editProfileSheet" class="hidden absolute inset-0 z-50 bg-[#040c08] flex flex-col">
+      <header class="px-4 py-3.5 border-b border-emerald-500/20 emerald-glass flex items-center justify-between">
+        <button type="button" onclick="closeEditProfileSheet()" class="text-xs font-bold text-zinc-300 hover:text-white cursor-pointer">إلغاء</button>
+        <h2 class="text-sm font-black text-white">تعديل الملف الشخصي</h2>
+        <button id="editSaveTopBtn" type="button" onclick="saveEditProfile()" class="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black text-xs font-black cursor-pointer">
+          حفظ
+        </button>
+      </header>
+
+      <div class="flex-1 overflow-y-auto no-scrollbar p-5 space-y-4">
+        <div class="flex flex-col items-center">
+          <label for="editAvatarFileInput" class="relative cursor-pointer">
+            <div class="w-24 h-24 rounded-full p-[3px] bg-gradient-to-tr from-emerald-500 via-emerald-300 to-teal-500">
+              <div id="editAvatarPreviewBox" class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-3xl font-black text-emerald-400 overflow-hidden">
+                C
+              </div>
+            </div>
+            <span class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-emerald-500 border-2 border-black flex items-center justify-center text-black text-xs font-black">+</span>
+          </label>
+          <input id="editAvatarFileInput" type="file" accept="image/*" onchange="onEditAvatarUpload(event)" class="hidden" />
+
+          <div class="mt-3 flex items-center gap-2">
+            <button type="button" onclick="selectAvatarPreset('letter', 'C', 'from-zinc-950 to-emerald-950')" class="w-8 h-8 rounded-full bg-emerald-950 border border-emerald-400/40 text-xs font-black text-emerald-300 cursor-pointer">C</button>
+            <button type="button" onclick="selectAvatarPreset('emoji', '🌿', 'from-emerald-900 to-teal-950')" class="w-8 h-8 rounded-full bg-emerald-950 border border-emerald-400/40 text-sm cursor-pointer">🌿</button>
+            <button type="button" onclick="selectAvatarPreset('emoji', '📸', 'from-teal-900 to-zinc-950')" class="w-8 h-8 rounded-full bg-emerald-950 border border-emerald-400/40 text-sm cursor-pointer">📸</button>
+            <button type="button" onclick="selectAvatarPreset('emoji', '✨', 'from-emerald-800 to-black')" class="w-8 h-8 rounded-full bg-emerald-950 border border-emerald-400/40 text-sm cursor-pointer">✨</button>
+          </div>
+        </div>
+
+        <div class="emerald-glass rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-extrabold text-emerald-300">
+            <label for="editNameField">الاسم</label>
+            <span id="editNameCounter" class="text-[11px] text-zinc-400">0 / 30</span>
+          </div>
+          <input
+            id="editNameField"
+            type="text"
+            maxlength="30"
+            oninput="refreshEditCounters()"
+            class="w-full bg-black/55 border border-emerald-500/20 focus:border-emerald-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-xs font-bold text-white"
+          />
+        </div>
+
+        <div class="emerald-glass rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between items-center text-xs font-extrabold text-emerald-300">
+            <label for="editUsernameInput">اسم المستخدم (@username)</label>
+            <span id="editUsernameBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[10px] text-emerald-300">✓ متاح</span>
+          </div>
+          <div class="relative flex items-center">
+            <span dir="ltr" class="absolute left-3.5 text-sm font-black text-emerald-400">@</span>
+            <input
+              id="editUsernameInput"
+              type="text"
+              dir="ltr"
+              maxlength="20"
+              oninput="onEditUsernameChange(this.value)"
+              class="w-full bg-black/55 border border-emerald-500/25 focus:border-emerald-400 focus:outline-none rounded-xl pl-8 pr-3.5 py-2.5 text-xs font-extrabold text-white"
+            />
+          </div>
+        </div>
+
+        <div class="emerald-glass rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex justify-between text-xs font-extrabold text-emerald-300">
+            <label for="editBioField">النبذة التعريفية</label>
+            <span id="editBioCounter" class="text-[11px] text-zinc-400">0 / 80</span>
+          </div>
+          <textarea
+            id="editBioField"
+            rows="3"
+            maxlength="80"
+            oninput="refreshEditCounters()"
+            class="w-full bg-black/55 border border-emerald-500/20 focus:border-emerald-400 focus:outline-none rounded-xl p-3 text-xs text-white resize-none"
+          ></textarea>
+        </div>
+
+        <button
+          id="editSaveBottomBtn"
+          type="button"
+          onclick="saveEditProfile()"
+          class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-black font-black text-sm shadow-lg shadow-emerald-500/25 cursor-pointer"
+        >
+          حفظ التغييرات
+        </button>
+      </div>
+    </div>
+
+    <div id="creatorSheet" class="hidden absolute inset-0 z-50 bg-[#040c08] flex flex-col">
+      <header class="px-4 py-3.5 border-b border-emerald-500/20 emerald-glass flex items-center justify-between">
+        <button type="button" onclick="closeCreatorSheet()" class="text-xs font-bold text-emerald-300 cursor-pointer">← رجوع</button>
+        <span id="creatorSheetHandle" dir="ltr" class="text-xs font-black text-white">@creator</span>
+        <span class="w-10"></span>
+      </header>
+      <div class="flex-1 overflow-y-auto no-scrollbar p-5 space-y-4">
+        <div class="flex flex-col items-center text-center">
+          <div id="creatorSheetAvatar" class="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-2xl font-black text-black mb-2.5">
+            ن
+          </div>
+          <h3 id="creatorSheetName" class="text-base font-black text-white">صانع محتوى</h3>
+          <p id="creatorSheetBio" class="text-xs text-zinc-300 mt-1">محتوى مرئي على COCO</p>
+          <button
+            id="creatorSheetFollowBtn"
+            type="button"
+            onclick="toggleCreatorSheetFollow()"
+            class="mt-4 px-8 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer"
+          >
+            متابعة
+          </button>
+        </div>
+        <div id="creatorSheetGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+
+    <div id="commentsSheet" class="hidden absolute inset-0 z-50 bg-black/75 flex flex-col justify-end" onclick="closeCommentsSheet()">
+      <div onclick="event.stopPropagation()" class="emerald-glass rounded-t-3xl max-h-[68%] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-emerald-500/20 flex items-center justify-between">
+          <span id="commentsCountLabel" class="text-xs font-extrabold text-emerald-300">0 تعليق</span>
+          <span class="text-xs font-black text-white">التعليقات</span>
+          <button type="button" onclick="closeCommentsSheet()" class="text-zinc-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+        </div>
+        <div id="commentsItemsList" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3"></div>
+        <form onsubmit="submitCommentForm(event)" class="p-3 border-t border-emerald-500/20 flex items-center gap-2 bg-black/60">
+          <input
+            id="commentTextInput"
+            type="text"
+            placeholder="أضف تعليقاً..."
+            class="flex-1 bg-zinc-900 border border-emerald-500/25 focus:border-emerald-400 focus:outline-none rounded-full px-3.5 py-2 text-xs text-white placeholder:text-zinc-500"
+          />
+          <button type="submit" class="px-4 py-2 rounded-full bg-emerald-500 text-black text-xs font-black cursor-pointer">إرسال</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="shareSheet" class="hidden absolute inset-0 z-50 bg-black/75 flex flex-col justify-end" onclick="closeShareSheet()">
+      <div onclick="event.stopPropagation()" class="emerald-glass rounded-t-3xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-white">مشاركة</span>
+          <button type="button" onclick="closeShareSheet()" class="text-zinc-400 hover:text-white text-sm font-bold cursor-pointer">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <button type="button" onclick="completeShareAction('تم نسخ رابط المنشور ✓')" class="p-3 rounded-2xl bg-black/55 border border-emerald-500/20 flex flex-col items-center gap-1 cursor-pointer">
+            <span class="text-base">🔗</span>
+            <span class="text-[11px] font-bold text-emerald-200">نسخ الرابط</span>
+          </button>
+          <button type="button" onclick="completeShareAction('تم الحفظ بنجاح ✓')" class="p-3 rounded-2xl bg-black/55 border border-emerald-500/20 flex flex-col items-center gap-1 cursor-pointer">
+            <span class="text-base">⬇️</span>
+            <span class="text-[11px] font-bold text-emerald-200">حفظ</span>
+          </button>
+          <button type="button" onclick="completeShareAction('تمت إعادة النشر ✓')" class="p-3 rounded-2xl bg-black/55 border border-emerald-500/20 flex flex-col items-center gap-1 cursor-pointer">
+            <span class="text-base">🔁</span>
+            <span class="text-[11px] font-bold text-emerald-200">إعادة نشر</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="searchSheet" class="hidden absolute inset-0 z-50 bg-[#030a06]/95 backdrop-blur-xl p-4 flex flex-col">
+      <div class="flex items-center gap-2 mb-3">
+        <div class="flex-1 flex items-center gap-2 rounded-2xl bg-zinc-900 border border-emerald-500/30 px-3.5 py-2.5">
+          <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            id="searchSheetInput"
+            type="text"
+            oninput="runSearchQuery(this.value)"
+            placeholder="ابحث عن @يوزر أو وصف..."
+            class="w-full bg-transparent text-xs text-white placeholder:text-zinc-400 focus:outline-none"
+          />
+        </div>
+        <button type="button" onclick="closeSearchSheet()" class="px-2.5 py-2 text-xs font-extrabold text-emerald-300 cursor-pointer">إغلاق</button>
+      </div>
+      <div id="searchResultsList" class="flex-1 overflow-y-auto no-scrollbar space-y-2"></div>
+    </div>
+
+  </div>
+
+  <script>
+    const MIN_USERNAME_LEN = 3;
+    const MAX_USERNAME_LEN = 20;
+    const RESERVED_USERNAMES = ['admin', 'coco', 'support', 'root', 'help', 'official'];
+
+    const demoAccounts = [
+      { username: 'coco_star', email: 'star@coco.app', displayName: 'نجم COCO' },
+      { username: 'nour_dev', email: 'nour@coco.app', displayName: 'نور المطور' },
+      { username: 'coco_official', email: 'hello@coco.app', displayName: 'COCO Creator' },
+      { username: 'noor.visuals', email: 'noor@coco.app', displayName: 'نور البصرية' },
+      { username: 'lens.iraq', email: 'lens@coco.app', displayName: 'عدسة العراق' },
+      { username: 'barista.corner', email: 'coffee@coco.app', displayName: 'ركن القهوة' }
+    ];
+
+    const appState = {
+      mainView: 'home',
+      feedTab: 'foryou',
+      profileTab: 'posts',
+      activityFilter: 'all',
+      authMode: 'signup',
+      createStage: 'email',
+      pendingEmail: '',
+      activeOtpCode: '123456',
+      activeCommentPostId: null,
+      activeCreatorHandle: null,
+      lastTapTime: 0,
+      singleTapTimer: null,
+      user: {
+        displayName: 'COCO Creator',
+        username: 'coco_official',
+        email: 'hello@coco.app',
+        bio: 'مقاطع قصيرة وسلاسل صور بإضاءة زمردية على COCO ✨',
+        avatarType: 'letter',
+        avatarValue: 'C',
+        avatarBg: 'from-zinc-950 to-emerald-950',
+        followingCount: 148
+      },
+      editDraft: null,
+      studio: {
+        soundIndex: 0,
+        sounds: ['إضافة صوت', 'نبض زمردي ♫', 'إيقاع ليلي ♫', 'لحن استوديو ♫'],
+        speedIndex: 1,
+        speeds: ['0.5x', '1x', '1.5x', '2x'],
+        filterIndex: 0,
+        filters: [
+          { name: 'فلاتر', rgba: '' },
+          { name: 'زمردي', rgba: 'rgba(16, 185, 129, 0.22)' },
+          { name: 'نعناعي', rgba: 'rgba(52, 211, 153, 0.20)' },
+          { name: 'داكن', rgba: 'rgba(0, 0, 0, 0.30)' }
+        ],
+        beauty: true,
+        timerIndex: 0,
+        timers: ['0s', '3s', '10s'],
+        frontLens: true,
+        mode: 'video60',
+        uploadedKind: null,
+        uploadedUrls: []
+      },
+      activities: [
+        {
+          id: 'act1',
+          type: 'like',
+          actor: '@noor.visuals',
+          avatar: 'ن',
+          text: 'أعجب بمقطعك القصير',
+          time: 'منذ دقيقتين',
+          unread: true,
+          postId: 'post1',
+          tag: 'فيديو'
+        },
+        {
+          id: 'act2',
+          type: 'comment',
+          actor: '@lens.iraq',
+          avatar: 'ل',
+          text: 'علّق: الإضاءة والانعكاس مميز جداً ✨',
+          time: 'منذ 14 دقيقة',
+          unread: true,
+          postId: 'post2',
+          tag: 'صور'
+        },
+        {
+          id: 'act3',
+          type: 'follow',
+          actor: '@coco_star',
+          avatar: 'ك',
+          text: 'بدأ بمتابعة حسابك',
+          time: 'منذ ساعة',
+          unread: true,
+          followingBack: false,
+          postId: null,
+          tag: 'حساب'
+        }
+      ],
+      posts: [
+        {
+          id: 'post1',
+          kind: 'video',
+          themeIndex: 0,
+          following: false,
+          username: '@noor.visuals',
+          creatorName: 'نور البصرية',
+          creatorBio: 'تصوير عمودي ومقاطع قصيرة بإضاءة زمردية ✨',
+          avatarLetter: 'ن',
+          caption: 'موجات خضراء وانعكاسات هادئة على COCO 🌿✨ #تصوير #إبداع',
+          sound: 'نبض زمردي • noor.visuals',
+          likes: 124500,
+          liked: false,
+          saved: true,
+          shares: 3210,
+          playing: true,
+          duration: '00:15',
+          mediaUrl: null,
+          comments: [
+            { user: '@lens.iraq', text: 'الانعكاس والإضاءة ممتازة 🔥', likes: 210 },
+            { user: '@coco_star', text: 'تناسق الألوان مريح جداً', likes: 94 }
+          ]
+        },
+        {
+          id: 'post2',
+          kind: 'carousel',
+          following: true,
+          username: '@lens.iraq',
+          creatorName: 'عدسة العراق',
+          creatorBio: 'سلاسل صور عالية الوضوح ولقطات معمارية 📸',
+          avatarLetter: 'ل',
+          caption: 'اسحب للتنقل بين 4 صور معمارية واضحة 📸 #معمار #تصوير',
+          sound: 'إيقاع ليلي • lens.iraq',
+          likes: 89200,
+          liked: true,
+          saved: false,
+          shares: 1940,
+          slideIndex: 0,
+          slides: [
+            { badge: '1 / 4', title: 'خطوط زجاجية', desc: 'تباين هادئ بين الظل والضوء', themeIndex: 1, imgUrl: null },
+            { badge: '2 / 4', title: 'تفاصيل الواجهة', desc: 'إطار عمودي واضح ومباشر', themeIndex: 2, imgUrl: null },
+            { badge: '3 / 4', title: 'انعكاس المساء', desc: 'تدرج زمردي ناعم بدون ضجيج', themeIndex: 0, imgUrl: null },
+            { badge: '4 / 4', title: 'ختام السلسلة', desc: 'جاهز للحفظ والمشاركة', themeIndex: 1, imgUrl: null }
+          ],
+          comments: [
+            { user: '@noor.visuals', text: 'سلسلة متناسقة وواضحة 👏', likes: 128 }
+          ]
+        },
+        {
+          id: 'post3',
+          kind: 'video',
+          themeIndex: 2,
+          following: false,
+          username: '@barista.corner',
+          creatorName: 'ركن القهوة',
+          creatorBio: 'تحضير قهوة مختصة في ثوانٍ معدودة ☕',
+          avatarLetter: 'ق',
+          caption: 'تحضير سريع بأسلوب عمودي بسيط ☕💚 #إبداع #تصوير',
+          sound: 'لحن استوديو • barista.corner',
+          likes: 210400,
+          liked: false,
+          saved: true,
+          shares: 5400,
+          playing: true,
+          duration: '00:12',
+          mediaUrl: null,
+          comments: []
+        }
+      ]
+    };
+
+    function sanitizeUsername(raw) {
+      return String(raw || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '')
+        .slice(0, MAX_USERNAME_LEN);
+    }
+
+    function validateUsernameValue(cleanHandle, currentOwnHandle = '') {
+      if (!cleanHandle || cleanHandle.length < MIN_USERNAME_LEN) {
+        return { ok: false, msg: `اسم المستخدم يجب أن يكون ${MIN_USERNAME_LEN} أحرف على الأقل` };
+      }
+      if (cleanHandle.length > MAX_USERNAME_LEN) {
+        return { ok: false, msg: `الحد الأقصى ${MAX_USERNAME_LEN} حرفاً` };
+      }
+      if (RESERVED_USERNAMES.includes(cleanHandle) && cleanHandle !== currentOwnHandle) {
+        return { ok: false, msg: 'هذا اليوزر محجوز للنظام' };
+      }
+      return { ok: true, msg: '✓ اسم المستخدم متاح (3+ أحرف)' };
+    }
+
+    function formatShortCount(num) {
+      const n = Number(num) || 0;
+      if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+      return String(n);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function highlightTags(caption) {
+      return escapeHtml(caption).replace(
+        /(#[؀-ۿ\w_]+)/g,
+        '<span class="font-extrabold text-emerald-300">$1</span>'
+      );
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      try {
+        const toast = document.getElementById('cocoToast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.remove('opacity-0', '-translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', '-translate-y-3');
+        }, 2200);
+      } catch (_) {}
+    }
+
+    function copyTextValue(text) {
+      try {
+        const clean = String(text || '').trim();
+        if (!clean) return;
+        const ta = document.createElement('textarea');
+        ta.value = clean;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(`تم نسخ ${clean}`);
+      } catch (_) {
+        showToast('تم النسخ');
+      }
+    }
+
+    const canvasRegistry = [];
+
+    function drawProceduralScene(ctx, w, h, themeIndex, phase, labelTitle, labelSub) {
+      const palettes = [
+        { bgTop: '#052417', bgMid: '#0a442c', bgBot: '#020906', orbA: 'rgba(16, 185, 129, 0.42)', orbB: 'rgba(52, 211, 153, 0.25)' },
+        { bgTop: '#041d14', bgMid: '#083825', bgBot: '#020704', orbA: 'rgba(52, 211, 153, 0.36)', orbB: 'rgba(20, 184, 166, 0.28)' },
+        { bgTop: '#072b1c', bgMid: '#0f5236', bgBot: '#030a07', orbA: 'rgba(16, 185, 129, 0.46)', orbB: 'rgba(110, 231, 183, 0.22)' }
+      ];
+      const pal = palettes[Math.abs(Number(themeIndex) || 0) % palettes.length];
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, pal.bgTop);
+      grad.addColorStop(0.55, pal.bgMid);
+      grad.addColorStop(1, pal.bgBot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const x1 = w * (0.35 + 0.18 * Math.sin(phase));
+      const y1 = h * (0.34 + 0.14 * Math.cos(phase * 0.8));
+      const r1 = Math.min(w, h) * 0.46;
+      const g1 = ctx.createRadialGradient(x1, y1, 8, x1, y1, r1);
+      g1.addColorStop(0, pal.orbA);
+      g1.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g1;
+      ctx.beginPath();
+      ctx.arc(x1, y1, r1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const x2 = w * (0.68 + 0.16 * Math.cos(phase * 0.9));
+      const y2 = h * (0.62 + 0.12 * Math.sin(phase * 1.1));
+      const r2 = Math.min(w, h) * 0.42;
+      const g2 = ctx.createRadialGradient(x2, y2, 6, x2, y2, r2);
+      g2.addColorStop(0, pal.orbB);
+      g2.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g2;
+      ctx.beginPath();
+      ctx.arc(x2, y2, r2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.26)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        const baseY = h * (0.44 + i * 0.06);
+        for (let sx = 0; sx <= w; sx += 14) {
+          const sy = baseY + Math.sin(sx * 0.02 + phase + i) * 18;
+          if (sx === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      if (labelTitle) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(labelTitle, w / 2, h * 0.46);
+      }
+      if (labelSub) {
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.88)';
+        ctx.font = '600 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(labelSub, w / 2, h * 0.52);
+      }
+    }
+
+    function startCanvasLoop() {
+      let tick = 0;
+      function frame() {
+        tick += 0.03;
+        try {
+          const studioCanvas = document.getElementById('studioPreviewCanvas');
+          if (studioCanvas && !document.getElementById('composerSheet').classList.contains('hidden')) {
+            const sCtx = studioCanvas.getContext('2d');
+            if (sCtx) {
+              const modeTitle = appState.studio.mode === 'photo'
+                ? 'وضع الصور'
+                : appState.studio.mode === 'video15'
+                  ? 'فيديو 15ث'
+                  : 'فيديو 60ث';
+              drawProceduralScene(
+                sCtx,
+                studioCanvas.width,
+                studioCanvas.height,
+                appState.studio.filterIndex,
+                tick,
+                modeTitle,
+                `السرعة ${appState.studio.speeds[appState.studio.speedIndex]} • COCO`
+              );
+            }
+          }
+
+          for (let i = canvasRegistry.length - 1; i >= 0; i--) {
+            const entry = canvasRegistry[i];
+            if (!entry.canvas || !entry.canvas.isConnected) {
+              canvasRegistry.splice(i, 1);
+              continue;
+            }
+            const ctx = entry.canvas.getContext('2d');
+            if (!ctx) continue;
+            const p = entry.animated && entry.isPlaying ? tick + entry.offset : entry.offset;
+            drawProceduralScene(ctx, entry.canvas.width, entry.canvas.height, entry.themeIndex, p, entry.title, entry.sub);
+          }
+        } catch (_) {}
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function openAuthSheet(mode = 'signup') {
+      const sheet = document.getElementById('authSheet');
+      if (!sheet) return;
+      if (mode === 'signin') {
+        showSignInView();
+      } else {
+        showCreateAccountView();
+      }
+      sheet.classList.remove('hidden');
+    }
+
+    function closeAuthSheet() {
+      const sheet = document.getElementById('authSheet');
+      if (sheet) sheet.classList.add('hidden');
+    }
+
+    function showCreateAccountView() {
+      appState.authMode = 'signup';
+      document.getElementById('authCreateView').classList.remove('hidden');
+      document.getElementById('authSignInView').classList.add('hidden');
+      resetCreateAccountFlow();
+    }
+
+    function showSignInView() {
+      appState.authMode = 'signin';
+      document.getElementById('authSignInView').classList.remove('hidden');
+      document.getElementById('authCreateView').classList.add('hidden');
+      document.getElementById('signInResetBanner').classList.add('hidden');
+    }
+
+    function resetCreateAccountFlow() {
+      appState.createStage = 'email';
+      appState.pendingEmail = '';
+
+      document.getElementById('createStepLabel').textContent = 'الخطوة 1 من 3: البريد الإلكتروني ورمز التحقق';
+      document.getElementById('createEmailBlock').classList.remove('hidden');
+      const emailInput = document.getElementById('createEmailInput');
+      emailInput.disabled = false;
+      emailInput.value = '';
+
+      document.getElementById('createOtpBlock').classList.add('hidden');
+      document.getElementById('createOtpInput').value = '';
+
+      document.getElementById('createProfileBlock').classList.add('hidden');
+      document.getElementById('createUsernameInput').value = '';
+      document.getElementById('createDisplayNameInput').value = '';
+
+      document.getElementById('createActionBtn').textContent = 'إرسال رمز التحقق';
+      document.getElementById('createResetBtn').classList.add('hidden');
+    }
+
+    function resendCreateOtp() {
+      if (!appState.pendingEmail) return;
+      showToast(`تم إرسال الرمز ${appState.activeOtpCode} إلى ${appState.pendingEmail}`);
+    }
+
+    function onCreateUsernameInput(raw) {
+      const input = document.getElementById('createUsernameInput');
+      const hint = document.getElementById('createUsernameHint');
+      const clean = sanitizeUsername(raw);
+      input.value = clean;
+      const check = validateUsernameValue(clean, appState.user.username);
+      hint.textContent = check.msg;
+      hint.className = check.ok
+        ? 'mt-1 px-1 text-[11px] font-bold text-emerald-300'
+        : 'mt-1 px-1 text-[11px] font-bold text-rose-400';
+    }
+
+    function submitCreateAccountStep(e) {
+      e.preventDefault();
+      const emailInput = document.getElementById('createEmailInput');
+      const otpBlock = document.getElementById('createOtpBlock');
+      const otpInput = document.getElementById('createOtpInput');
+      const otpNotice = document.getElementById('createOtpNotice');
+      const profileBlock = document.getElementById('createProfileBlock');
+      const userInput = document.getElementById('createUsernameInput');
+      const nameInput = document.getElementById('createDisplayNameInput');
+      const stepLabel = document.getElementById('createStepLabel');
+      const actionBtn = document.getElementById('createActionBtn');
+      const resetBtn = document.getElementById('createResetBtn');
+
+      if (appState.createStage === 'email') {
+        const em = emailInput.value.trim();
+        if (!em || !em.includes('@')) {
+          showToast('أدخل بريداً إلكترونياً صحيحاً');
+          return;
+        }
+        appState.pendingEmail = em;
+        appState.createStage = 'otp';
+        emailInput.disabled = true;
+        stepLabel.textContent = 'الخطوة 2 من 3: تأكيد رمز التحقق';
+        otpNotice.textContent = `تم إرسال الرمز ${appState.activeOtpCode} إلى ${em}`;
+        otpBlock.classList.remove('hidden');
+        actionBtn.textContent = 'تأكيد الرمز';
+        resetBtn.classList.remove('hidden');
+        otpInput.focus();
+        showToast(`تم إرسال الرمز ${appState.activeOtpCode} إلى بريدك`);
+        return;
+      }
+
+      if (appState.createStage === 'otp') {
+        if (otpInput.value.trim().length < 4) {
+          showToast('أدخل رمز التحقق (4 أرقام فأكثر)');
+          return;
+        }
+        appState.createStage = 'profile';
+        otpBlock.classList.add('hidden');
+        profileBlock.classList.remove('hidden');
+        stepLabel.textContent = 'الخطوة 3 من 3: اختيار اليوزر والاسم';
+
+        const base = sanitizeUsername(appState.pendingEmail.split('@')[0] || 'coco_user');
+        const suggested = base.length >= MIN_USERNAME_LEN ? base : (base + '123').slice(0, MIN_USERNAME_LEN);
+        userInput.value = suggested;
+        onCreateUsernameInput(suggested);
+        actionBtn.textContent = 'إتمام إنشاء الحساب';
+        userInput.focus();
+        return;
+      }
+
+      const cleanUser = sanitizeUsername(userInput.value);
+      const check = validateUsernameValue(cleanUser, appState.user.username);
+      if (!check.ok) {
+        showToast(check.msg);
+        return;
+      }
+
+      const dispName = nameInput.value.trim() || `@${cleanUser}`;
+      appState.user.email = appState.pendingEmail;
+      appState.user.username = cleanUser;
+      appState.user.displayName = dispName;
+      appState.user.avatarType = 'letter';
+      appState.user.avatarValue = dispName.charAt(0).toUpperCase() || 'C';
+
+      if (!demoAccounts.some(a => a.username === cleanUser)) {
+        demoAccounts.push({ username: cleanUser, email: appState.pendingEmail, displayName: dispName });
+      }
+
+      syncProfileEverywhere();
+      closeAuthSheet();
+      showToast(`تم إنشاء الحساب @${cleanUser} بنجاح`);
+    }
+
+    function fillDemoAccount(username) {
+      const clean = sanitizeUsername(username);
+      const acc = demoAccounts.find(a => a.username === clean);
+      document.getElementById('signInUserInput').value = clean;
+      document.getElementById('signInUserCodeInput').value = appState.activeOtpCode;
+      if (acc) {
+        document.getElementById('signInEmailInput').value = acc.email;
+        document.getElementById('signInEmailCodeInput').value = appState.activeOtpCode;
+      }
+      onSignInUserInput(clean);
+      showToast(`تم تعبئة بيانات @${clean}`);
+    }
+
+    function onSignInUserInput(raw) {
+      const input = document.getElementById('signInUserInput');
+      const status = document.getElementById('signInUserStatus');
+      const clean = sanitizeUsername(raw);
+      input.value = clean;
+
+      if (clean.length < MIN_USERNAME_LEN) {
+        status.textContent = `أدخل ${MIN_USERNAME_LEN} أحرف على الأقل لاسم المستخدم`;
+        status.className = 'text-[10px] font-bold text-zinc-400 px-0.5';
+        return;
+      }
+
+      const found = demoAccounts.find(a => a.username === clean) ||
+        (appState.user.username === clean ? appState.user : null);
+
+      if (found) {
+        status.textContent = `✓ الحساب @${clean} موجود — أدخل الرمز أو اضغط إرسال رمز`;
+        status.className = 'text-[10px] font-bold text-emerald-300 px-0.5';
+      } else {
+        status.textContent = `اليوزر @${clean} غير مسجّل بعد؛ يمكنك إنشاء حساب أو تجربة الرمز`;
+        status.className = 'text-[10px] font-bold text-amber-300/90 px-0.5';
+      }
+    }
+
+    function sendSignInUserOtp() {
+      const clean = sanitizeUsername(document.getElementById('signInUserInput').value);
+      if (clean.length < MIN_USERNAME_LEN) {
+        showToast(`اسم المستخدم يجب أن يكون ${MIN_USERNAME_LEN} أحرف على الأقل`);
+        return;
+      }
+      const codeInput = document.getElementById('signInUserCodeInput');
+      if (!codeInput.value.trim()) codeInput.value = appState.activeOtpCode;
+      showToast(`تم إرسال الرمز ${appState.activeOtpCode} لليوزر @${clean}`);
+    }
+
+    function submitUsernameLogin(e) {
+      e.preventDefault();
+      const clean = sanitizeUsername(document.getElementById('signInUserInput').value);
+      const code = document.getElementById('signInUserCodeInput').value.trim();
+
+      if (clean.length < MIN_USERNAME_LEN) {
+        showToast(`اسم المستخدم يجب أن يكون ${MIN_USERNAME_LEN} أحرف على الأقل`);
+        return;
+      }
+      if (code.length < 4) {
+        showToast('أدخل الرمز في خانة الرمز');
+        return;
+      }
+
+      const matched = demoAccounts.find(a => a.username === clean);
+      appState.user.username = clean;
+      appState.user.displayName = matched ? matched.displayName : `@${clean}`;
+      appState.user.email = matched ? matched.email : `${clean}@coco.app`;
+      appState.user.avatarType = 'letter';
+      appState.user.avatarValue = appState.user.displayName.replace('@', '').charAt(0).toUpperCase() || 'C';
+
+      syncProfileEverywhere();
+      closeAuthSheet();
+      showToast(`تم تسجيل الدخول باليوزر @${clean}`);
+    }
+
+    function sendSignInEmailOtp() {
+      const em = document.getElementById('signInEmailInput').value.trim();
+      if (!em || !em.includes('@')) {
+        showToast('أدخل بريداً إلكترونياً صحيحاً');
+        return;
+      }
+      const codeInput = document.getElementById('signInEmailCodeInput');
+      if (!codeInput.value.trim()) codeInput.value = appState.activeOtpCode;
+      showToast(`تم إرسال الرمز ${appState.activeOtpCode} إلى ${em}`);
+    }
+
+    function triggerForgotCodeReset() {
+      const em = document.getElementById('signInEmailInput').value.trim();
+      const target = em && em.includes('@') ? em : appState.user.email;
+      const freshCode = '739214';
+      appState.activeOtpCode = freshCode;
+      document.getElementById('signInEmailCodeInput').value = freshCode;
+
+      const banner = document.getElementById('signInResetBanner');
+      banner.textContent = `تم إرسال رمز إعادة تعيين جديد إلى ${target} — الرمز: ${freshCode}`;
+      banner.classList.remove('hidden');
+      showToast(`تم إرسال رمز جديد إلى ${target}`);
+    }
+
+    function submitEmailLogin(e) {
+      e.preventDefault();
+      const em = document.getElementById('signInEmailInput').value.trim();
+      const code = document.getElementById('signInEmailCodeInput').value.trim();
+
+      if (!em || !em.includes('@')) {
+        showToast('أدخل بريداً إلكترونياً صحيحاً');
+        return;
+      }
+      if (code.length < 4) {
+        showToast('أدخل الرمز في خانة الرمز');
+        return;
+      }
+
+      const matched = demoAccounts.find(a => a.email.toLowerCase() === em.toLowerCase());
+      appState.user.email = em;
+      if (matched) {
+        appState.user.username = matched.username;
+        appState.user.displayName = matched.displayName;
+      } else {
+        const derived = sanitizeUsername(em.split('@')[0]);
+        if (derived.length >= MIN_USERNAME_LEN) appState.user.username = derived;
+      }
+
+      syncProfileEverywhere();
+      closeAuthSheet();
+      showToast(`تم تسجيل الدخول عبر البريد ${em}`);
+    }
+
+    function setFeedTab(tab) {
+      appState.feedTab = tab;
+      const fBtn = document.getElementById('tabFollowingBtn');
+      const yBtn = document.getElementById('tabForYouBtn');
+      const fLine = document.getElementById('tabFollowingLine');
+      const yLine = document.getElementById('tabForYouLine');
+
+      if (tab === 'following') {
+        fBtn.className = 'relative pb-1.5 text-[15px] font-extrabold text-white transition cursor-pointer text-shadow-strong';
+        yBtn.className = 'relative pb-1.5 text-[15px] font-bold text-white/65 hover:text-white transition cursor-pointer text-shadow-strong';
+        fLine.classList.remove('hidden');
+        yLine.classList.add('hidden');
+      } else {
+        yBtn.className = 'relative pb-1.5 text-[15px] font-extrabold text-white transition cursor-pointer text-shadow-strong';
+        fBtn.className = 'relative pb-1.5 text-[15px] font-bold text-white/65 hover:text-white transition cursor-pointer text-shadow-strong';
+        yLine.classList.remove('hidden');
+        fLine.classList.add('hidden');
+      }
+      renderFeedList();
+    }
+
+    function renderFeedList() {
+      const container = document.getElementById('feedScrollList');
+      if (!container) return;
+
+      const list = appState.feedTab === 'following'
+        ? appState.posts.filter(p => p.following)
+        : appState.posts;
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="w-full h-full flex flex-col items-center justify-center text-center px-8">
+            <p class="text-sm font-bold text-zinc-400">لا توجد منشورات في «أتابع» حالياً</p>
+            <button type="button" onclick="setFeedTab('foryou')" class="mt-3 px-4 py-2 rounded-full bg-emerald-500 text-black text-xs font-black cursor-pointer">
+              العودة إلى «لك»
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((post, idx) => {
+        const isVideo = post.kind === 'video';
+        const pausedClass = isVideo && !post.playing ? 'is-paused' : '';
+        const canvasId = `feedCanvas_${post.id}_${idx}`;
+
+        let mediaHtml = '';
+        if (isVideo && post.mediaUrl) {
+          mediaHtml = `<video src="${escapeHtml(post.mediaUrl)}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`;
+        } else if (isVideo) {
+          mediaHtml = `
+            <canvas id="${canvasId}" width="390" height="780" class="w-full h-full object-cover"></canvas>
+            ${!post.playing ? `
+              <div class="pointer-events-none absolute inset-0 flex items-center justify-center z-20">
+                <div class="w-16 h-16 rounded-full bg-black/55 flex items-center justify-center text-white">
+                  <svg class="w-8 h-8 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+                </div>
+              </div>
+            ` : ''}
+          `;
+        } else {
+          const sIdx = post.slideIndex || 0;
+          const slide = post.slides[sIdx] || post.slides[0];
+          const dots = post.slides.map((_, dIdx) => `
+            <button
+              type="button"
+              onclick="event.stopPropagation(); setSlideIndex('${post.id}', ${dIdx})"
+              class="h-1.5 rounded-full transition-all cursor-pointer ${dIdx === sIdx ? 'w-5 bg-emerald-400' : 'w-1.5 bg-white/45'}"
+            ></button>
+          `).join('');
+
+          mediaHtml = `
+            <div class="relative w-full h-full bg-[#04140d] flex flex-col items-center justify-center px-6">
+              <div class="absolute top-16 right-4 z-20 px-2.5 py-1 rounded-full emerald-glass-pill text-[11px] font-extrabold text-emerald-300">
+                صور ${escapeHtml(slide.badge)}
+              </div>
+
+              <button type="button" onclick="event.stopPropagation(); stepSlideIndex('${post.id}', -1)" class="absolute inset-y-28 right-0 w-14 z-20 flex items-center justify-center text-white/75 hover:text-white cursor-pointer" aria-label="السابق">
+                <span class="w-8 h-8 rounded-full bg-black/45 flex items-center justify-center text-sm">›</span>
+              </button>
+
+              <button type="button" onclick="event.stopPropagation(); stepSlideIndex('${post.id}', 1)" class="absolute inset-y-28 left-14 w-14 z-20 flex items-center justify-center text-white/75 hover:text-white cursor-pointer" aria-label="التالي">
+                <span class="w-8 h-8 rounded-full bg-black/45 flex items-center justify-center text-sm">‹</span>
+              </button>
+
+              <div class="w-full max-w-[285px] aspect-[3/4] rounded-3xl emerald-glass overflow-hidden shadow-2xl">
+                ${slide.imgUrl
+                  ? `<img src="${escapeHtml(slide.imgUrl)}" alt="${escapeHtml(slide.title)}" class="w-full h-full object-cover" />`
+                  : `<canvas id="${canvasId}" width="340" height="450" class="w-full h-full object-cover"></canvas>`
+                }
+              </div>
+
+              <div onclick="event.stopPropagation()" class="mt-4 flex items-center gap-1.5 z-20">
+                ${dots}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <article
+            id="feedCard_${post.id}"
+            onclick="handleFeedTap(event, '${post.id}')"
+            class="relative w-full h-full snap-start shrink-0 overflow-hidden bg-black select-none ${pausedClass}"
+          >
+            ${mediaHtml}
+
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/90 via-black/40 to-transparent z-10"></div>
+
+            <div onclick="event.stopPropagation()" class="absolute left-3 bottom-4 z-20 flex flex-col items-center gap-3.5">
+              <div class="relative mb-1">
+                <button
+                  type="button"
+                  onclick="openCreatorSheet('${post.username}')"
+                  class="w-12 h-12 rounded-full p-[2px] bg-white shadow-lg block cursor-pointer"
+                >
+                  <div class="w-full h-full rounded-full bg-gradient-to-br from-emerald-700 to-zinc-950 flex items-center justify-center text-base font-black text-emerald-300">
+                    ${escapeHtml(post.avatarLetter)}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onclick="togglePostFollow('${post.id}')"
+                  class="absolute -bottom-2 left-1/2 -translate-x-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shadow-md cursor-pointer ${post.following ? 'bg-white text-emerald-600' : 'bg-emerald-500 text-black'}"
+                >
+                  ${post.following ? '✓' : '+'}
+                </button>
+              </div>
+
+              <button type="button" onclick="togglePostLike('${post.id}', true)" class="flex flex-col items-center gap-1 cursor-pointer">
+                <svg class="w-9 h-9 icon-shadow-strong ${post.liked ? 'text-emerald-400' : 'text-white'}" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                </svg>
+                <span class="text-[11px] font-extrabold text-white text-shadow-strong">${formatShortCount(post.likes)}</span>
+              </button>
+
+              <button type="button" onclick="openCommentsSheet('${post.id}')" class="flex flex-col items-center gap-1 cursor-pointer">
+                <svg class="w-8 h-8 text-white icon-shadow-strong" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z" />
+                </svg>
+                <span class="text-[11px] font-extrabold text-white text-shadow-strong">${formatShortCount(post.comments.length)}</span>
+              </button>
+
+              <button type="button" onclick="togglePostSave('${post.id}')" class="flex flex-col items-center gap-1 cursor-pointer">
+                <svg class="w-8 h-8 icon-shadow-strong ${post.saved ? 'text-emerald-400' : 'text-white'}" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
+                </svg>
+                <span class="text-[11px] font-extrabold text-white text-shadow-strong">${post.saved ? 'محفوظ' : 'حفظ'}</span>
+              </button>
+
+              <button type="button" onclick="openShareSheet()" class="flex flex-col items-center gap-1 cursor-pointer">
+                <svg class="w-8 h-8 text-white icon-shadow-strong" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z" />
+                </svg>
+                <span class="text-[11px] font-extrabold text-white text-shadow-strong">${formatShortCount(post.shares)}</span>
+              </button>
+
+              <div class="disc-spin w-11 h-11 rounded-full bg-gradient-to-tr from-zinc-900 via-zinc-700 to-zinc-900 border-[4px] border-zinc-800 flex items-center justify-center shadow-lg mt-0.5">
+                <div class="w-5 h-5 rounded-full bg-emerald-500 flex items-center justify-center text-[9px] font-black text-black">
+                  ${escapeHtml(post.avatarLetter)}
+                </div>
+              </div>
+            </div>
+
+            <div onclick="event.stopPropagation()" class="absolute right-3.5 left-20 bottom-3.5 z-20 text-right space-y-1">
+              <button
+                type="button"
+                onclick="openCreatorSheet('${post.username}')"
+                class="inline-flex items-center gap-1.5 text-[15px] font-extrabold text-white hover:text-emerald-300 cursor-pointer text-shadow-strong"
+              >
+                <span dir="ltr">${escapeHtml(post.username)}</span>
+                <span class="w-4 h-4 rounded-full bg-emerald-400 text-black text-[10px] font-black flex items-center justify-center">✓</span>
+              </button>
+              <p class="text-[13px] leading-snug text-white/95 text-shadow-strong">
+                ${highlightTags(post.caption)}
+              </p>
+              <div class="flex items-center gap-1.5 text-xs text-emerald-200/90 text-shadow-strong truncate">
+                <span class="text-emerald-300">♫</span>
+                <span class="truncate">${escapeHtml(post.sound)}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      list.forEach((post, idx) => {
+        const canvasId = `feedCanvas_${post.id}_${idx}`;
+        const el = document.getElementById(canvasId);
+        if (!el) return;
+        if (post.kind === 'video' && !post.mediaUrl) {
+          canvasRegistry.push({
+            canvas: el,
+            themeIndex: post.themeIndex || 0,
+            offset: idx * 1.4,
+            animated: true,
+            isPlaying: post.playing,
+            title: `COCO • ${post.duration}`,
+            sub: post.username
+          });
+        } else if (post.kind === 'carousel') {
+          const slide = post.slides[post.slideIndex || 0] || post.slides[0];
+          if (!slide.imgUrl) {
+            canvasRegistry.push({
+              canvas: el,
+              themeIndex: slide.themeIndex || 1,
+              offset: (post.slideIndex || 0) * 0.9,
+              animated: false,
+              isPlaying: false,
+              title: slide.title,
+              sub: slide.desc
+            });
+          }
+        }
+      });
+    }
+
+    function handleFeedTap(event, postId) {
+      const now = Date.now();
+      const delta = now - appState.lastTapTime;
+      appState.lastTapTime = now;
+
+      if (delta < 280) {
+        clearTimeout(appState.singleTapTimer);
+        triggerHeartBurst(event, postId);
+        const post = appState.posts.find(p => p.id === postId);
+        if (post && !post.liked) togglePostLike(postId, false);
+      } else {
+        appState.singleTapTimer = setTimeout(() => {
+          const post = appState.posts.find(p => p.id === postId);
+          if (post && post.kind === 'video') {
+            post.playing = !post.playing;
+            renderFeedList();
+          }
+        }, 250);
+      }
+    }
+
+    function triggerHeartBurst(event, postId) {
+      const card = document.getElementById('feedCard_' + postId);
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const el = document.createElement('div');
+      el.className = 'heart-burst-pop text-emerald-400';
+      el.style.left = (event.clientX - rect.left) + 'px';
+      el.style.top = (event.clientY - rect.top) + 'px';
+      el.innerHTML = `<svg class="w-20 h-20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" /></svg>`;
+      card.appendChild(el);
+      setTimeout(() => el.remove(), 860);
+    }
+
+    function togglePostLike(postId, allowToggle) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+      if (post.liked && !allowToggle) return;
+      post.liked = !post.liked;
+      post.likes += post.liked ? 1 : -1;
+      renderFeedList();
+    }
+
+    function togglePostFollow(postId) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.following = !post.following;
+      appState.user.followingCount += post.following ? 1 : -1;
+      document.getElementById('profileFollowingStat').textContent = appState.user.followingCount;
+      renderFeedList();
+      showToast(post.following ? `تتابع الآن ${post.username}` : `تم إلغاء متابعة ${post.username}`);
+    }
+
+    function togglePostSave(postId) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.saved = !post.saved;
+      renderFeedList();
+      showToast(post.saved ? 'تمت الإضافة إلى المحفوظات' : 'تمت الإزالة من المحفوظات');
+    }
+
+    function stepSlideIndex(postId, step) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post || post.kind !== 'carousel') return;
+      const total = post.slides.length;
+      post.slideIndex = ((post.slideIndex || 0) + step + total) % total;
+      renderFeedList();
+    }
+
+    function setSlideIndex(postId, idx) {
+      const post = appState.posts.find(p => p.id === postId);
+      if (!post || post.kind !== 'carousel') return;
+      post.slideIndex = idx;
+      renderFeedList();
+    }
+
+    function openCreatorSheet(handle) {
+      const clean = handle.startsWith('@') ? handle : '@' + handle;
+      if (clean === '@' + appState.user.username) {
+        switchMainView('profile');
+        return;
+      }
+      appState.activeCreatorHandle = clean;
+      const matches = appState.posts.filter(p => p.username === clean);
+      const sample = matches[0] || appState.posts[0];
+
+      document.getElementById('creatorSheetHandle').textContent = clean;
+      document.getElementById('creatorSheetAvatar').textContent = sample.avatarLetter;
+      document.getElementById('creatorSheetName').textContent = sample.creatorName || clean;
+      document.getElementById('creatorSheetBio').textContent = sample.creatorBio || 'محتوى مرئي على COCO';
+
+      const btn = document.getElementById('creatorSheetFollowBtn');
+      btn.textContent = sample.following ? 'متابَع ✓' : 'متابعة';
+      btn.className = sample.following
+        ? 'mt-4 px-8 py-2 rounded-xl bg-zinc-800 text-emerald-300 border border-emerald-500/30 text-xs font-black cursor-pointer'
+        : 'mt-4 px-8 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer';
+
+      document.getElementById('creatorSheetGrid').innerHTML = matches.map(p => `
+        <div onclick="closeCreatorSheet(); switchMainView('home')" class="aspect-[3/4] rounded-2xl bg-gradient-to-b from-emerald-950 to-black border border-emerald-500/20 p-3 flex flex-col justify-between cursor-pointer">
+          <span class="self-start px-2 py-0.5 rounded-full bg-black/50 text-[10px] font-bold text-emerald-300">${p.kind === 'video' ? 'فيديو' : 'صور'}</span>
+          <p class="text-[11px] font-bold text-white line-clamp-2">${escapeHtml(p.caption)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('creatorSheet').classList.remove('hidden');
+    }
+
+    function closeCreatorSheet() {
+      document.getElementById('creatorSheet').classList.add('hidden');
+    }
+
+    function toggleCreatorSheetFollow() {
+      if (!appState.activeCreatorHandle) return;
+      appState.posts.forEach(p => {
+        if (p.username === appState.activeCreatorHandle) p.following = !p.following;
+      });
+      openCreatorSheet(appState.activeCreatorHandle);
+      renderFeedList();
+    }
+
+    function openCommentsSheet(postId) {
+      appState.activeCommentPostId = postId;
+      renderCommentsSheet();
+      document.getElementById('commentsSheet').classList.remove('hidden');
+    }
+
+    function closeCommentsSheet() {
+      appState.activeCommentPostId = null;
+      document.getElementById('commentsSheet').classList.add('hidden');
+    }
+
+    function renderCommentsSheet() {
+      const post = appState.posts.find(p => p.id === appState.activeCommentPostId);
+      if (!post) return;
+      document.getElementById('commentsCountLabel').textContent = `${post.comments.length} تعليق`;
+      const box = document.getElementById('commentsItemsList');
+      if (post.comments.length === 0) {
+        box.innerHTML = '<div class="text-center text-xs text-zinc-500 py-8">لا توجد تعليقات بعد</div>';
+        return;
+      }
+      box.innerHTML = post.comments.map(c => `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-zinc-800 flex items-center justify-center text-xs font-bold text-emerald-300 shrink-0">
+              ${escapeHtml(c.user.replace('@', '').charAt(0).toUpperCase())}
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-zinc-400" dir="ltr">${escapeHtml(c.user)}</div>
+              <div class="text-xs text-white mt-0.5">${escapeHtml(c.text)}</div>
+            </div>
+          </div>
+          <span class="text-[10px] text-zinc-500">♥ ${c.likes || 1}</span>
+        </div>
+      `).join('');
+    }
+
+    function submitCommentForm(e) {
+      e.preventDefault();
+      const input = document.getElementById('commentTextInput');
+      const txt = input.value.trim();
+      if (!txt || !appState.activeCommentPostId) return;
+      const post = appState.posts.find(p => p.id === appState.activeCommentPostId);
+      if (!post) return;
+      post.comments.unshift({ user: '@' + appState.user.username, text: txt, likes: 1 });
+      input.value = '';
+      renderCommentsSheet();
+      renderFeedList();
+    }
+
+    function openShareSheet() {
+      document.getElementById('shareSheet').classList.remove('hidden');
+    }
+
+    function closeShareSheet() {
+      document.getElementById('shareSheet').classList.add('hidden');
+    }
+
+    function completeShareAction(msg) {
+      closeShareSheet();
+      showToast(msg);
+    }
+
+    function openSearchSheet() {
+      document.getElementById('searchSheet').classList.remove('hidden');
+      runSearchQuery('');
+    }
+
+    function closeSearchSheet() {
+      document.getElementById('searchSheet').classList.add('hidden');
+    }
+
+    function runSearchQuery(q) {
+      const term = String(q || '').trim().toLowerCase();
+      const list = appState.posts.filter(p =>
+        !term || p.caption.toLowerCase().includes(term) || p.username.toLowerCase().includes(term)
+      );
+      document.getElementById('searchResultsList').innerHTML = list.map(p => `
+        <div onclick="closeSearchSheet(); switchMainView('home')" class="p-3 rounded-2xl bg-zinc-900 border border-emerald-500/20 flex items-center justify-between cursor-pointer">
+          <div>
+            <div class="text-xs font-extrabold text-emerald-300" dir="ltr">${escapeHtml(p.username)}</div>
+            <div class="text-xs text-white/90 line-clamp-1 mt-0.5">${escapeHtml(p.caption)}</div>
+          </div>
+          <span class="text-[11px] font-bold text-zinc-400">♥ ${formatShortCount(p.likes)}</span>
+        </div>
+      `).join('');
+    }
+
+    function openComposerSheet() {
+      appState.studio.uploadedKind = null;
+      appState.studio.uploadedUrls = [];
+      const upBox = document.getElementById('studioUploadedMediaBox');
+      upBox.innerHTML = '';
+      upBox.classList.add('hidden');
+      document.getElementById('composerStudioView').classList.remove('hidden');
+      document.getElementById('composerDetailsView').classList.add('hidden');
+      document.getElementById('composerSheet').classList.remove('hidden');
+    }
+
+    function closeComposerSheet() {
+      document.getElementById('composerSheet').classList.add('hidden');
+    }
+
+    function cycleSoundOption() {
+      const s = appState.studio;
+      s.soundIndex = (s.soundIndex + 1) % s.sounds.length;
+      document.getElementById('composerSoundText').textContent = s.sounds[s.soundIndex];
+      showToast(s.sounds[s.soundIndex]);
+    }
+
+    function toggleCameraLens() {
+      appState.studio.frontLens = !appState.studio.frontLens;
+      showToast(appState.studio.frontLens ? 'الكاميرا الأمامية' : 'الكاميرا الخلفية');
+    }
+
+    function cycleRecordSpeed() {
+      const s = appState.studio;
+      s.speedIndex = (s.speedIndex + 1) % s.speeds.length;
+      document.getElementById('studioSpeedPill').textContent = s.speeds[s.speedIndex];
+    }
+
+    function cycleStudioPresetFilter() {
+      const s = appState.studio;
+      s.filterIndex = (s.filterIndex + 1) % s.filters.length;
+      const f = s.filters[s.filterIndex];
+      document.getElementById('studioFilterLabel').textContent = f.name;
+      document.getElementById('composerTintOverlay').style.backgroundColor = f.rgba || 'transparent';
+      showToast(`فلتر: ${f.name}`);
+    }
+
+    function toggleBeautyMode() {
+      appState.studio.beauty = !appState.studio.beauty;
+      document.getElementById('studioBeautyPill').classList.toggle('border-emerald-400', appState.studio.beauty);
+      showToast(appState.studio.beauty ? 'تم تفعيل التجميل' : 'تم إيقاف التجميل');
+    }
+
+    function cycleCountdownTimer() {
+      const s = appState.studio;
+      s.timerIndex = (s.timerIndex + 1) % s.timers.length;
+      document.getElementById('studioTimerPill').textContent = s.timers[s.timerIndex];
+    }
+
+    function setCaptureMode(mode) {
+      appState.studio.mode = mode;
+      const b60 = document.getElementById('mode60Btn');
+      const b15 = document.getElementById('mode15Btn');
+      const bPh = document.getElementById('modePhotoBtn');
+      [b60, b15, bPh].forEach(el => { el.className = 'text-white/65 hover:text-white cursor-pointer'; });
+      if (mode === 'video60') b60.className = 'text-emerald-300 underline underline-offset-4 cursor-pointer';
+      if (mode === 'video15') b15.className = 'text-emerald-300 underline underline-offset-4 cursor-pointer';
+      if (mode === 'photo') bPh.className = 'text-emerald-300 underline underline-offset-4 cursor-pointer';
+    }
+
+    function onStudioFilesSelected(event) {
+      const files = Array.from((event.target && event.target.files) || []);
+      if (files.length === 0) return;
+
+      const first = files[0];
+      const isVid = first.type.startsWith('video/');
+      const urls = files.slice(0, 4).map(f => URL.createObjectURL(f));
+
+      appState.studio.uploadedKind = isVid ? 'video' : 'carousel';
+      appState.studio.uploadedUrls = urls;
+
+      const box = document.getElementById('studioUploadedMediaBox');
+      box.innerHTML = isVid
+        ? `<video src="${urls[0]}" autoplay loop muted playsinline class="w-full h-full object-cover"></video>`
+        : `<img src="${urls[0]}" alt="معاينة" class="w-full h-full object-cover" />`;
+      box.classList.remove('hidden');
+      showToast(isVid ? 'تم تحميل المقطع' : `تم تحميل ${urls.length} صورة`);
+    }
+
+    function captureAndContinue() {
+      showToast('تم الالتقاط — أكمل تفاصيل النشر');
+      goToPublishDetails();
+    }
+
+    function goToPublishDetails() {
+      document.getElementById('composerStudioView').classList.add('hidden');
+      document.getElementById('composerDetailsView').classList.remove('hidden');
+    }
+
+    function backToComposerStudio() {
+      document.getElementById('composerDetailsView').classList.add('hidden');
+      document.getElementById('composerStudioView').classList.remove('hidden');
+    }
+
+    function insertHashtag(tag) {
+      const ta = document.getElementById('publishCaptionInput');
+      ta.value = (ta.value.trim() + ' ' + tag).trim();
+      ta.focus();
+    }
+
+    function publishNewPost() {
+      const caption = document.getElementById('publishCaptionInput').value.trim() || 'منشور جديد على COCO 💚 #COCO #إبداع';
+      const privacy = document.getElementById('publishPrivacySelect').value;
+      const soundLabel = appState.studio.soundIndex === 0
+        ? `الصوت الأصلي • ${appState.user.username}`
+        : `${appState.studio.sounds[appState.studio.soundIndex]} • ${appState.user.username}`;
+
+      const avatarChar = appState.user.avatarType === 'emoji'
+        ? appState.user.avatarValue
+        : (appState.user.displayName.replace('@', '').charAt(0).toUpperCase() || 'C');
+
+      const isCarousel = appState.studio.uploadedKind === 'carousel' || appState.studio.mode === 'photo';
+      const dur = appState.studio.mode === 'video15' ? '00:15' : '00:30';
+
+      if (isCarousel) {
+        const urls = appState.studio.uploadedUrls;
+        const slides = urls.length > 0
+          ? urls.map((u, i) => ({
+              badge: `${i + 1} / ${urls.length}`,
+              title: `صورة ${i + 1}`,
+              desc: privacy,
+              themeIndex: i % 3,
+              imgUrl: u
+            }))
+          : [
+              { badge: '1 / 2', title: 'لقطة أولى', desc: `الخصوصية: ${privacy}`, themeIndex: 0, imgUrl: null },
+              { badge: '2 / 2', title: 'لقطة ثانية', desc: 'COCO', themeIndex: 1, imgUrl: null }
+            ];
+
+        appState.posts.unshift({
+          id: 'post_' + Date.now(),
+          kind: 'carousel',
+          isMine: true,
+          following: true,
+          username: '@' + appState.user.username,
+          creatorName: appState.user.displayName,
+          creatorBio: appState.user.bio,
+          avatarLetter: avatarChar,
+          caption,
+          sound: soundLabel,
+          likes: 1,
+          liked: true,
+          saved: false,
+          shares: 0,
+          slideIndex: 0,
+          slides,
+          comments: []
+        });
+      } else {
+        appState.posts.unshift({
+          id: 'post_' + Date.now(),
+          kind: 'video',
+          themeIndex: appState.studio.filterIndex % 3,
+          isMine: true,
+          following: true,
+          username: '@' + appState.user.username,
+          creatorName: appState.user.displayName,
+          creatorBio: appState.user.bio,
+          avatarLetter: avatarChar,
+          caption,
+          sound: soundLabel,
+          likes: 1,
+          liked: true,
+          saved: false,
+          shares: 0,
+          playing: true,
+          duration: dur,
+          mediaUrl: appState.studio.uploadedUrls[0] || null,
+          comments: []
+        });
+      }
+
+      document.getElementById('publishCaptionInput').value = '';
+      closeComposerSheet();
+      setFeedTab('foryou');
+      switchMainView('home');
+      const scroller = document.getElementById('feedScrollList');
+      if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+      renderProfileGrid();
+      showToast('تم نشر المنشور ✓');
+    }
+
+    function applyFriendsFilter(tag) {
+      document.getElementById('friendsSearchInput').value = tag;
+      renderFriendsGrid(tag);
+    }
+
+    function renderFriendsGrid(q = '') {
+      const term = String(q || '').trim().toLowerCase();
+      const filtered = term
+        ? appState.posts.filter(p => p.caption.toLowerCase().includes(term) || p.username.toLowerCase().includes(term))
+        : appState.posts;
+
+      document.getElementById('friendsGrid').innerHTML = filtered.map(p => `
+        <div onclick="openCreatorSheet('${p.username}')" class="aspect-[3/4] rounded-2xl bg-gradient-to-b from-emerald-950 to-black border border-emerald-500/20 p-3 flex flex-col justify-between cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-bold text-emerald-300">${p.kind === 'video' ? 'فيديو' : 'صور'}</span>
+            <span class="text-[10px] font-bold text-white">♥ ${formatShortCount(p.likes)}</span>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-white line-clamp-2">${escapeHtml(p.caption)}</p>
+            <span dir="ltr" class="text-[10px] text-emerald-300 mt-1 block">${escapeHtml(p.username)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setActivityFilter(type) {
+      appState.activityFilter = type;
+      const map = { all: 'actFilterAll', like: 'actFilterLike', comment: 'actFilterComment', follow: 'actFilterFollow' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === type
+          ? 'px-3 py-1 rounded-full bg-emerald-500 text-black text-[11px] font-extrabold cursor-pointer shrink-0'
+          : 'px-3 py-1 rounded-full bg-zinc-900 border border-emerald-500/20 text-[11px] font-bold text-zinc-300 cursor-pointer shrink-0';
+      });
+      renderActivityList();
+    }
+
+    function markActivitiesRead() {
+      appState.activities.forEach(a => { a.unread = false; });
+      renderActivityList();
+      showToast('تم تحديد الكل كمقروء');
+    }
+
+    function toggleActFollowBack(actId) {
+      const act = appState.activities.find(a => a.id === actId);
+      if (!act || act.type !== 'follow') return;
+      act.followingBack = !act.followingBack;
+      act.unread = false;
+      renderActivityList();
+      showToast(act.followingBack ? `تتابع الآن ${act.actor}` : 'تم إلغاء المتابعة');
+    }
+
+    function jumpFromActivity(actId, postId) {
+      const act = appState.activities.find(a => a.id === actId);
+      if (act) act.unread = false;
+      switchMainView('home');
+      setTimeout(() => {
+        const card = document.getElementById('feedCard_' + postId);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    function renderActivityList() {
+      const unreadCount = appState.activities.filter(a => a.unread).length;
+      document.getElementById('activityBadgePill').textContent = unreadCount > 0 ? `${unreadCount} جديد` : 'مقروء';
+      document.getElementById('navActivityDot').classList.toggle('hidden', unreadCount === 0);
+
+      const list = appState.activityFilter === 'all'
+        ? appState.activities
+        : appState.activities.filter(a => a.type === appState.activityFilter);
+
+      const box = document.getElementById('activityListBox');
+      if (list.length === 0) {
+        box.innerHTML = '<div class="text-center text-xs text-zinc-500 py-10">لا توجد تنبيهات</div>';
+        return;
+      }
+
+      box.innerHTML = list.map(a => {
+        const rightAction = a.type === 'follow'
+          ? `<button type="button" onclick="event.stopPropagation(); toggleActFollowBack('${a.id}')" class="px-3 py-1.5 rounded-xl text-[11px] font-black cursor-pointer ${a.followingBack ? 'bg-zinc-800 text-emerald-300 border border-emerald-500/30' : 'bg-emerald-500 text-black'}">${a.followingBack ? 'متابَع ✓' : 'رد المتابعة'}</button>`
+          : `<button type="button" onclick="event.stopPropagation(); jumpFromActivity('${a.id}', '${a.postId}')" class="w-11 h-12 rounded-xl bg-emerald-950 border border-emerald-400/35 flex items-center justify-center text-[10px] font-extrabold text-emerald-300 cursor-pointer shrink-0">${escapeHtml(a.tag)}</button>`;
+
+        return `
+          <div onclick="${a.postId ? `jumpFromActivity('${a.id}', '${a.postId}')` : `toggleActFollowBack('${a.id}')`}" class="flex items-center justify-between gap-3 p-3 rounded-2xl border cursor-pointer ${a.unread ? 'bg-emerald-950/25 border-emerald-400/35' : 'bg-zinc-950 border-emerald-500/15'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-emerald-300 flex items-center justify-center font-black text-black shrink-0">${escapeHtml(a.avatar)}</div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-white truncate"><span dir="ltr">${escapeHtml(a.actor)}</span> <span class="font-normal text-zinc-300">${escapeHtml(a.text)}</span></p>
+                <span class="text-[10px] text-emerald-400">${escapeHtml(a.time)}</span>
+              </div>
+            </div>
+            ${rightAction}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAvatarContent(el, prof) {
+      if (!el) return;
+      if (prof.avatarType === 'image' && prof.avatarValue) {
+        el.className = 'w-full h-full rounded-full bg-zinc-950 overflow-hidden';
+        el.innerHTML = `<img src="${escapeHtml(prof.avatarValue)}" alt="الصورة الرمزية" class="w-full h-full object-cover" />`;
+      } else if (prof.avatarType === 'emoji') {
+        el.className = `w-full h-full rounded-full bg-gradient-to-br ${prof.avatarBg || 'from-emerald-900 to-teal-950'} flex items-center justify-center text-3xl`;
+        el.textContent = prof.avatarValue;
+      } else {
+        el.className = `w-full h-full rounded-full bg-gradient-to-br ${prof.avatarBg || 'from-zinc-950 to-emerald-950'} flex items-center justify-center text-2xl font-black text-emerald-400`;
+        el.textContent = prof.avatarValue || 'C';
+      }
+    }
+
+    function syncProfileEverywhere() {
+      const u = appState.user;
+      document.getElementById('profileTopName').textContent = u.displayName;
+      document.getElementById('profileDisplayNameText').textContent = u.displayName;
+      document.getElementById('profileHandleBadge').textContent = '@' + u.username;
+      document.getElementById('profileBioText').textContent = u.bio;
+      document.getElementById('profileFollowingStat').textContent = u.followingCount;
+      renderAvatarContent(document.getElementById('profileAvatarInner'), u);
+
+      const avChar = u.avatarType === 'emoji'
+        ? u.avatarValue
+        : (u.displayName.replace('@', '').charAt(0).toUpperCase() || 'C');
+
+      appState.posts.forEach(p => {
+        if (p.isMine || p.username === '@coco_official') {
+          p.isMine = true;
+          p.username = '@' + u.username;
+          p.creatorName = u.displayName;
+          p.avatarLetter = avChar;
+        }
+      });
+
+      if (appState.mainView === 'home') renderFeedList();
+    }
+
+    function openEditProfileSheet() {
+      appState.editDraft = { ...appState.user };
+      document.getElementById('editNameField').value = appState.editDraft.displayName;
+      document.getElementById('editUsernameInput').value = appState.editDraft.username;
+      document.getElementById('editBioField').value = appState.editDraft.bio;
+      renderAvatarContent(document.getElementById('editAvatarPreviewBox'), appState.editDraft);
+      refreshEditCounters();
+      onEditUsernameChange(appState.editDraft.username);
+      document.getElementById('editProfileSheet').classList.remove('hidden');
+    }
+
+    function closeEditProfileSheet() {
+      appState.editDraft = null;
+      document.getElementById('editProfileSheet').classList.add('hidden');
+    }
+
+    function onEditAvatarUpload(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (!file || !appState.editDraft) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        appState.editDraft.avatarType = 'image';
+        appState.editDraft.avatarValue = ev.target.result;
+        renderAvatarContent(document.getElementById('editAvatarPreviewBox'), appState.editDraft);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function selectAvatarPreset(type, value, bg) {
+      if (!appState.editDraft) return;
+      appState.editDraft.avatarType = type;
+      appState.editDraft.avatarValue = value;
+      appState.editDraft.avatarBg = bg;
+      renderAvatarContent(document.getElementById('editAvatarPreviewBox'), appState.editDraft);
+    }
+
+    function refreshEditCounters() {
+      document.getElementById('editNameCounter').textContent = `${document.getElementById('editNameField').value.length} / 30`;
+      document.getElementById('editBioCounter').textContent = `${document.getElementById('editBioField').value.length} / 80`;
+    }
+
+    function onEditUsernameChange(raw) {
+      const input = document.getElementById('editUsernameInput');
+      const badge = document.getElementById('editUsernameBadge');
+      const topBtn = document.getElementById('editSaveTopBtn');
+      const botBtn = document.getElementById('editSaveBottomBtn');
+
+      const clean = sanitizeUsername(raw);
+      input.value = clean;
+      const check = validateUsernameValue(clean, appState.user.username);
+
+      if (check.ok) {
+        badge.textContent = '✓ متاح';
+        badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/20 text-[10px] text-emerald-300';
+        topBtn.disabled = false;
+        botBtn.disabled = false;
+      } else {
+        badge.textContent = check.msg;
+        badge.className = 'px-2 py-0.5 rounded-full bg-rose-500/20 text-[10px] text-rose-300';
+        topBtn.disabled = true;
+        botBtn.disabled = true;
+      }
+    }
+
+    function saveEditProfile() {
+      const newName = document.getElementById('editNameField').value.trim() || 'COCO Creator';
+      const newUser = sanitizeUsername(document.getElementById('editUsernameInput').value);
+      const newBio = document.getElementById('editBioField').value.trim();
+
+      const check = validateUsernameValue(newUser, appState.user.username);
+      if (!check.ok) {
+        showToast(check.msg);
+        return;
+      }
+
+      appState.user = {
+        ...appState.user,
+        ...(appState.editDraft || {}),
+        displayName: newName,
+        username: newUser,
+        bio: newBio
+      };
+
+      syncProfileEverywhere();
+      closeEditProfileSheet();
+      showToast('تم حفظ تعديلات الملف الشخصي ✓');
+    }
+
+    function setProfileTab(tab) {
+      appState.profileTab = tab;
+      const ids = { posts: 'pTabPosts', saved: 'pTabSaved', liked: 'pTabLiked' };
+      Object.entries(ids).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (k === tab) {
+          el.classList.remove('border-transparent', 'text-zinc-500');
+          el.classList.add('border-emerald-400', 'text-white');
+        } else {
+          el.classList.remove('border-emerald-400', 'text-white');
+          el.classList.add('border-transparent', 'text-zinc-500');
+        }
+      });
+      renderProfileGrid();
+    }
+
+    function renderProfileGrid() {
+      let list = appState.posts;
+      if (appState.profileTab === 'saved') list = appState.posts.filter(p => p.saved);
+      if (appState.profileTab === 'liked') list = appState.posts.filter(p => p.liked);
+
+      const grid = document.getElementById('profileGridContainer');
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="col-span-3 text-center text-xs text-zinc-500 py-10">لا توجد عناصر</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(p => `
+        <div onclick="switchMainView('home')" class="aspect-[3/4] bg-gradient-to-b from-emerald-950 to-black p-2 flex flex-col justify-between cursor-pointer">
+          <span class="self-end text-[10px] px-1.5 py-0.5 rounded bg-black/55 text-emerald-300 font-bold">${p.kind === 'video' ? '▶' : '❐'}</span>
+          <span class="text-[11px] font-extrabold text-white text-shadow-strong">▷ ${formatShortCount(p.likes)}</span>
+        </div>
+      `).join('');
+    }
+
+    function getNavIconSvg(key, active) {
+      if (key === 'home') {
+        return active
+          ? `<svg class="w-[21px] h-[21px]" fill="currentColor" viewBox="0 0 24 24"><path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" /><path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" /></svg>`
+          : `<svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>`;
+      }
+      if (key === 'friends') {
+        return active
+          ? `<svg class="w-[22px] h-[22px]" fill="currentColor" viewBox="0 0 24 24"><path d="M4.5 6.375a4.125 4.125 0 118.25 0 4.125 4.125 0 01-8.25 0zM14.25 8.625a3.375 3.375 0 116.75 0 3.375 3.375 0 01-6.75 0zM1.5 19.125a7.125 7.125 0 0114.25 0v.003l-.001.119a.75.75 0 01-.363.63 13.067 13.067 0 01-6.761 1.873c-2.472 0-4.786-.684-6.76-1.873a.75.75 0 01-.364-.63l-.001-.122zM17.25 19.128l-.001.144a2.25 2.25 0 01-.233.96 10.088 10.088 0 005.06-1.01.75.75 0 00.42-.643 4.875 4.875 0 00-6.957-4.611 8.586 8.586 0 011.71 5.157v.003z" /></svg>`
+          : `<svg class="w-[22px] h-[22px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>`;
+      }
+      if (key === 'activity') {
+        return active
+          ? `<svg class="w-[21px] h-[21px]" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.848 2.771A49.144 49.144 0 0112 2.25c2.43 0 4.817.178 7.152.52 1.978.292 3.348 2.024 3.348 3.97v6.02c0 1.946-1.37 3.678-3.348 3.97a48.901 48.901 0 01-3.476.383.39.39 0 00-.297.17l-2.755 4.133a.75.75 0 01-1.248 0l-2.755-4.133a.39.39 0 00-.297-.17 48.9 48.9 0 01-3.476-.384c-1.978-.29-3.348-2.024-3.348-3.97V6.741c0-1.946 1.37-3.68 3.348-3.97z" clip-rule="evenodd" /></svg>`
+          : `<svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>`;
+      }
+      return active
+        ? `<svg class="w-[21px] h-[21px]" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clip-rule="evenodd" /></svg>`
+        : `<svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>`;
+    }
+
+    function switchMainView(viewKey) {
+      appState.mainView = viewKey;
+      const nav = document.getElementById('cocoBottomNav');
+      if (nav) {
+        nav.classList.toggle('overlay-nav', viewKey === 'home');
+        nav.classList.toggle('solid-nav', viewKey !== 'home');
+      }
+
+      const map = {
+        home: document.getElementById('viewHome'),
+        friends: document.getElementById('viewFriends'),
+        activity: document.getElementById('viewActivity'),
+        profile: document.getElementById('viewProfile')
+      };
+      Object.entries(map).forEach(([k, el]) => {
+        if (el) el.classList.toggle('hidden', k !== viewKey);
+      });
+
+      const keys = ['home', 'friends', 'activity', 'profile'];
+      keys.forEach(k => {
+        const cap = k.charAt(0).toUpperCase() + k.slice(1);
+        const btn = document.getElementById('navBtn' + cap);
+        const iconBox = document.getElementById('navIcon' + cap);
+        const label = btn ? btn.querySelector('span:last-child') : null;
+        const active = k === viewKey;
+
+        if (iconBox) iconBox.innerHTML = getNavIconSvg(k, active);
+        if (label) {
+          label.classList.toggle('font-extrabold', active);
+          label.classList.toggle('font-bold', !active);
+        }
+        if (btn) {
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('text-white/65', !active);
+          btn.classList.toggle('hover:text-white', !active);
+        }
+      });
+
+      if (viewKey === 'home') renderFeedList();
+      if (viewKey === 'friends') renderFriendsGrid(document.getElementById('friendsSearchInput').value);
+      if (viewKey === 'activity') renderActivityList();
+      if (viewKey === 'profile') renderProfileGrid();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      try {
+        const frame = document.getElementById('cocoAppFrame');
+        if (frame) {
+          frame.style.display = 'flex';
+          frame.style.opacity = '1';
+        }
+        syncProfileEverywhere();
+        renderFriendsGrid('');
+        renderActivityList();
+        renderProfileGrid();
+        switchMainView('home');
+        startCanvasLoop();
+      } catch (err) {
+        try {
+          const frame = document.getElementById('cocoAppFrame');
+          if (frame) {
+            frame.style.display = 'flex';
+            frame.style.opacity = '1';
+          }
+          renderFeedList();
+        } catch (_) {}
+      }
+    });
+  </script>
+</body>
+</html>
